@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сборщик CRM-лендингов</title>
+<meta name="claude:search" content="Конструктор лендингов рассылок в духе Тильды: страница собирается из готовых блоков, которые выбираются в библиотеке с картинками-схемами и вставляются плюсом между блоками. Текст правится в боковой панели, а готовый JSON-конфиг с типографом копируется одной кнопкой. Светлый спокойный интерфейс с желтыми акцентами и списком черновиков.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 64 64&quot;%3E%3Crect width=&quot;64&quot; height=&quot;64&quot; rx=&quot;15&quot; fill=&quot;%23FFDD2D&quot;/%3E%3Cpath d=&quot;M11 31.5 32 17l21 14.5V50a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z&quot; fill=&quot;%234a4c52&quot;/%3E%3Crect x=&quot;17.5&quot; y=&quot;10&quot; width=&quot;29&quot; height=&quot;29&quot; rx=&quot;3&quot; fill=&quot;%23fff&quot;/%3E%3Crect x=&quot;22.5&quot; y=&quot;15.5&quot; width=&quot;19&quot; height=&quot;3.5&quot; rx=&quot;1.5&quot; fill=&quot;%232533e8&quot;/%3E%3Crect x=&quot;22.5&quot; y=&quot;22&quot; width=&quot;15&quot; height=&quot;2.5&quot; rx=&quot;1.25&quot; fill=&quot;%23c9ccd3&quot;/%3E%3Crect x=&quot;22.5&quot; y=&quot;27&quot; width=&quot;17&quot; height=&quot;2.5&quot; rx=&quot;1.25&quot; fill=&quot;%23c9ccd3&quot;/%3E%3Cpath d=&quot;M11 31.5 32 45.5l21-14V50a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z&quot; fill=&quot;%2318191b&quot;/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efefec,#121315);--pl:light-dark(#fff,#1b1d20);--pl2:light-dark(#f5f5f2,#25282c);--ln:light-dark(#e4e3df,#30343a);--ink:light-dark(#18191b,#eceef1);--mut:light-dark(#7b7d82,#959aa3);--ac:#FFDD2D;--aci:#18191b;--bad:light-dark(#d23b26,#ff7a63);--ok:light-dark(#21803d,#5fd17f);--warn:light-dark(#9a6200,#ffb547);--sh:0 1px 2px rgba(0,0,0,.06),0 6px 24px rgba(0,0,0,.08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html:root.t-light{color-scheme:light}html:root.t-dark{color-scheme:dark}
+body,#top,#panel,#lib,#mdlb{transition:background-color .2s,border-color .2s}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Onest,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;background:transparent;padding:8px 12px;min-height:38px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.y{background:var(--ac);color:var(--aci);font-weight:600}
+.y:hover{background:#ffd400}
+.gb{border:1px solid var(--ln);background:var(--pl)}
+.gb:hover{border-color:var(--mut)}
+code{font:12px/1.3 "JetBrains Mono",monospace;color:var(--mut)}
+svg.i{width:16px;height:16px;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--pl);border-bottom:1px solid var(--ln);position:relative;z-index:20}
+.mark{width:32px;height:32px;flex:none;display:block}.mark svg{display:block;width:100%;height:100%}
+#nm{display:flex;align-items:baseline;gap:8px;max-width:360px;margin-right:auto;text-align:left}
+#nm:hover{background:var(--pl2)}
+#nm b{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nm span{color:var(--mut);font-size:13px;white-space:nowrap}
+#top .icb{min-width:38px;padding:0;display:grid;place-items:center;color:var(--mut)}
+#top .icb:hover{background:var(--pl2);color:var(--ink)}
+.tx:hover{background:var(--pl2)}
+#getb{display:flex;gap:6px;align-items:center}
+#getb i{font-style:normal;font-size:11px;background:var(--bad);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}
+</style>
+<header id="top">
+  <span class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#FFDD2D"/><path d="M11 31.5 32 17l21 14.5V50a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="#4a4c52"/><rect x="17.5" y="10" width="29" height="29" rx="3" fill="#fff"/><rect x="22.5" y="15.5" width="19" height="3.5" rx="1.5" fill="#2533e8"/><rect x="22.5" y="22" width="15" height="2.5" rx="1.25" fill="#c9ccd3"/><rect x="22.5" y="27" width="17" height="2.5" rx="1.25" fill="#c9ccd3"/><path d="M11 31.5 32 45.5l21-14V50a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="#18191b"/></svg></span>
+  <button id="nm" title="Мои лендинги"><b></b><span></span></button>
+  <button class="icb" id="themeb"></button>
+  <button class="icb" id="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg></button>
+  <button class="tx" id="setb">Настройки</button>
+  <button class="y" id="getb">Забрать JSON<i hidden></i></button>
+</header>
+
+<style>
+#stage{overflow:auto;padding:36px 24px 120px;transition:padding .2s}
+body.pan #stage{padding-right:464px}
+#page{max-width:860px;margin:0 auto;background:#fff;color:#111;border-radius:12px;box-shadow:var(--sh)}
+.blk{position:relative;cursor:pointer;border-top:1px solid #f0f0ee}
+.gap:first-child+.blk{border-top:0;border-radius:12px 12px 0 0}
+.blk:last-of-type{border-radius:0 0 12px 12px}
+.blk::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:box-shadow .15s}
+.blk:hover::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.blk.on::after{box-shadow:inset 0 0 0 2px #18191b}
+.tb{position:absolute;top:-15px;display:flex;gap:4px;align-items:center;opacity:0;transition:opacity .15s;z-index:2}
+.blk:hover .tb,.blk.on .tb{opacity:1}
+.tb.l{left:14px}.tb.r{right:14px}
+.wd{top:12px}
+.tb span,.tb button{background:#fff;color:#18191b;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.1),0 2px 10px rgba(0,0,0,.1);font-size:12.5px}
+.tb span{padding:5px 10px;font-weight:600}
+.tb i{font-style:normal;background:#d23b26;color:#fff;font-size:11px;border-radius:9px;padding:0 6px;line-height:18px}
+.tb button{min-height:30px;padding:0 10px;display:grid;place-items:center}
+.tb button.q{width:30px;padding:0;color:#555}
+.tb button:hover{background:#f4f4f2}
+.wd{position:absolute;top:12px;right:12px;width:8px;height:8px;border-radius:50%;background:#d23b26}
+.blk:hover .wd,.blk.on .wd{display:none}
+.gap{position:relative;height:0;z-index:4}
+.gap::before{content:"";position:absolute;left:0;right:0;top:-12px;height:24px;cursor:pointer}
+.gap::after{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;pointer-events:none;background:var(--ac);opacity:0;transition:opacity .15s}
+.gap .plus{position:absolute;z-index:1;left:50%;top:-15px;transform:translateX(-50%) scale(.85);width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:var(--ac);color:#18191b;font-size:20px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:0;transition:opacity .15s,transform .15s}
+.gap:hover::after,.gap.drop::after{opacity:1}
+.gap:hover .plus,.gap .plus:focus-visible{opacity:1;transform:translateX(-50%) scale(1)}
+@media (hover:none){.gap{pointer-events:none}.gap .plus{display:none}.blk .tb{display:none}}
+.addb{display:block;margin:18px auto 0;max-width:860px;width:100%;border:1.5px dashed var(--ln);border-radius:12px;color:var(--mut);min-height:64px;font-size:15px}
+.addb:hover{border-color:var(--mut);color:var(--ink);background:var(--pl)}
+.start{min-height:60vh;display:grid;place-items:center}
+.start button{font-size:17px;min-height:56px;padding:0 28px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+/* схема блока — похожа на настоящую страницу */
+.pv{padding:40px 56px;font-size:14px;line-height:1.45;overflow:hidden}
+.pv h2{font-size:26px;line-height:1.1;font-weight:800;margin:0 0 12px;letter-spacing:-.015em}
+.pv h3{font-size:19px;line-height:1.15;font-weight:800;margin:0 0 8px}
+.pv h4{font-size:15px;font-weight:800;margin:14px 0 8px}
+.pv p{margin:0 0 8px}
+.pv u{color:#2533e8;text-decoration:none;border-bottom:1px solid #2533e855}
+.pv small{display:block;color:#777;font-size:12px;margin-top:4px}
+.gh{color:#b8bbc2}
+.ph{background:#eef0f3;border-radius:6px;display:grid;place-items:center;color:#9aa0aa;font-size:11px;text-align:center;flex:none}
+.ph.no{background:#fbefec;color:#c2311f}
+.pv img{display:block;object-fit:cover;flex:none}
+.wide{width:100%;aspect-ratio:16/7;border-radius:6px}
+.sq{width:40px;height:40px;border-radius:8px}
+.av{width:40px;height:40px;border-radius:50%}
+.ph.av,.ph.sq{font-size:0}
+.ic{width:20px;height:20px;font-size:0;border-radius:3px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px}
+.row{display:flex;gap:12px;align-items:center;margin:8px 0}
+.mk{color:#e8b800;flex:none;font-size:15px}
+.ptr{color:#2533e8;flex:none}
+.rv{background:#f4f4f4;border-radius:12px;padding:14px 16px;margin-top:10px}
+.rv .d{color:#999;font-size:12px}
+.lg{font-weight:800;color:#2533e8;text-align:center;font-size:16px}
+.dh{font-weight:800;color:#2533e8;text-transform:uppercase;text-align:center;font-size:30px;line-height:1;margin:6px 0 12px;letter-spacing:-.02em}
+.dh.sec{font-size:20px}
+.dh.gh{color:#cdd0ec}
+.sub,.dc{text-align:center}
+.sub{font-weight:600;margin-bottom:8px}
+.form{display:flex;gap:8px;justify-content:center;margin:16px 0 8px;flex-wrap:wrap}
+.inp{border:1px solid #ccc;border-radius:8px;padding:8px 12px;color:#999;flex:0 1 240px}
+.btn{background:#2533e8;color:#fff;border-radius:8px;padding:8px 16px}
+.btn2{display:block;width:max-content;margin:12px auto 0;border:1px solid #2533e8;color:#2533e8;border-radius:8px;padding:6px 16px}
+.fh{text-align:center;font-size:12.5px;color:#555;max-width:440px;margin:0 auto}
+.qt{border-left:4px solid #ddd;padding-left:12px;margin-top:10px}
+.tile{aspect-ratio:1/1.1;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;padding:8px;font-weight:800;font-size:11px;text-transform:uppercase;text-align:center;word-break:break-word}
+.dark{background:#14161c;color:#eee;margin:-40px -56px;padding:40px 56px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{border:1px solid #444;border-radius:4px;padding:1px 8px;font-size:11px;color:#bbb}
+.pp{font-size:11.5px;color:#444}
+.raw{font:11px/1.4 "JetBrains Mono",monospace;white-space:pre-wrap;color:#555;max-height:140px;overflow:hidden}
+</style>
+<main id="stage" aria-label="Лендинг"></main>
+
+<style>
+#panel{position:fixed;top:55px;right:0;bottom:0;width:440px;background:var(--pl);border-left:1px solid var(--ln);box-shadow:-8px 0 30px rgba(0,0,0,.06);overflow:auto;z-index:15}
+.phd{position:sticky;top:0;background:var(--pl);display:flex;gap:10px;align-items:flex-start;padding:16px 18px 12px;border-bottom:1px solid var(--ln);z-index:2}
+.phd h2{margin:0;font-size:19px;font-weight:800;line-height:1.2}
+.phd small{color:var(--mut);font-size:12px}
+.phd .sp{margin-left:auto;display:flex;gap:4px;flex:none}
+.xx{min-width:38px;padding:0;font-size:22px;line-height:1;color:var(--mut)}
+.xx:hover{background:var(--pl2);color:var(--ink)}
+.sm{font-size:13px;min-height:34px;padding:4px 10px}
+#pb{padding:16px 18px 80px}
+.phd{flex-wrap:wrap}
+.pact{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pact button{display:flex;align-items:center;gap:5px;font-size:12.5px;min-height:32px;padding:4px 9px;border-radius:8px;background:var(--pl2);color:var(--ink)}
+.pact button:hover:not(:disabled){background:color-mix(in srgb,var(--ac) 35%,var(--pl2))}
+.pact .dl{margin-left:auto;color:var(--bad)}
+.pact svg.i{width:14px;height:14px}
+.pact .q{width:34px;padding:0;justify-content:center}
+.wl{margin:0 0 14px;padding:10px 12px 10px 28px;background:color-mix(in srgb,var(--bad) 9%,transparent);border-radius:10px;color:var(--bad);font-size:13px}
+.wl li{margin:2px 0}
+.f{display:block;margin:0 0 16px}
+.lb{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px;font-weight:600;margin-bottom:6px}
+.lb em{font-style:normal;color:var(--mut);font-weight:400;font-size:12px}
+.f small,.box small{display:block;font-size:12px;color:var(--mut);margin-top:5px}
+input:not([type=checkbox]),textarea,select{width:100%;background:var(--pl);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.35;transition:border-color .15s}
+input:not([type=checkbox]):hover,textarea:hover{border-color:color-mix(in srgb,var(--mut) 60%,var(--ln))}
+input:not([type=checkbox]):focus,textarea:focus,select:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 55%,transparent)}
+textarea{resize:vertical;min-height:46px;display:block}
+textarea.bad{border-color:var(--bad)}
+input[readonly]{background:var(--pl2);color:var(--mut)}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pre button{font-size:12.5px;min-height:30px;padding:3px 10px;border-radius:15px;background:var(--pl2);color:var(--ink)}
+.pre button:hover{background:color-mix(in srgb,var(--ac) 40%,var(--pl2))}
+.pre button.on{background:var(--ac);color:var(--aci)}
+.sl{display:flex;gap:6px;align-items:flex-start;margin-bottom:8px}
+.x{min-height:44px;min-width:36px;padding:0;color:var(--mut);font-size:20px;line-height:1}
+.x:hover{color:var(--bad);background:var(--pl2)}
+.add{width:100%;color:var(--mut);font-size:13.5px;border:1px dashed var(--ln);border-radius:10px;margin-top:2px}
+.add:hover{color:var(--ink);border-color:var(--mut)}
+.sw{display:flex;gap:12px;align-items:center;cursor:pointer;margin-bottom:12px;font-size:14.5px}
+.sw input{appearance:none;width:36px;height:22px;border-radius:11px;background:var(--ln);position:relative;flex:none;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw input:checked{background:var(--ac)}
+.sw input:checked::after{background:#18191b}
+.sw input:checked::after{transform:translateX(14px)}
+details{border:1px solid var(--ln);border-radius:10px;margin-bottom:8px;background:var(--pl)}
+details>summary{list-style:none;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;cursor:pointer;font-size:14px}
+details>summary::-webkit-details-marker{display:none}
+details>summary .il{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+details>summary .il b{color:var(--mut);font-weight:500;margin-right:4px}
+details>summary button{min-height:32px;min-width:32px;padding:0;display:grid;place-items:center;color:var(--mut)}
+details>summary button:hover{color:var(--ink);background:var(--pl2)}
+details[open]>summary{border-bottom:1px solid var(--ln)}
+details>div{padding:12px 12px 2px}
+fieldset{border:0;border-top:1px solid var(--ln);padding:14px 0 0;margin:6px 0 14px}
+legend{font-size:12px;font-weight:600;color:var(--mut);padding:0 8px 0 0;text-transform:none}
+.box{background:var(--pl2);border-radius:12px;padding:14px;margin:0 0 16px;font-size:14px}
+.box p{margin:4px 0 10px;font-size:13px;color:var(--mut)}
+.box .r{display:flex;gap:6px;flex-wrap:wrap}
+.hint{color:var(--mut);font-size:14px}
+.hint p{margin:0 0 10px}
+kbd{font:12px "JetBrains Mono",monospace;background:var(--pl2);border:1px solid var(--ln);border-radius:4px;padding:0 4px}
+</style>
+<aside id="panel" hidden aria-label="Редактор"></aside>
+
+<style>
+#veil{position:fixed;inset:0;background:rgba(20,20,22,.28);z-index:36}
+#lib{position:fixed;top:0;left:0;bottom:0;width:min(780px,100%);background:var(--pl);z-index:37;display:grid;grid-template-rows:auto minmax(0,1fr);box-shadow:8px 0 40px rgba(0,0,0,.15)}
+.lhd{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--ln)}
+.lhd h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.lhd .xx{margin-left:auto}
+.lbody{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:0}
+.cats{padding:14px 10px;border-right:1px solid var(--ln);display:flex;flex-direction:column;gap:2px;overflow:auto}
+.cats button{text-align:left;color:var(--mut);font-size:14px}
+.cats button:hover{background:var(--pl2);color:var(--ink)}
+.cats button.on{background:var(--pl2);color:var(--ink);font-weight:600}
+.lgrid{overflow:auto;padding:16px 20px 40px}
+.lgrid h3{font-size:13px;font-weight:600;color:var(--mut);margin:18px 0 10px}
+.lgrid h3:first-child{margin-top:0}
+.lcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.lc{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:0;border-radius:12px;gap:2px}
+.lth{display:block;background:var(--pl2);border-radius:12px;padding:12px;margin-bottom:8px;transition:box-shadow .15s}
+.lth svg{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.lc:hover .lth{box-shadow:inset 0 0 0 2px var(--ac)}
+.lc b{font-size:14.5px;font-weight:600;padding:0 2px}
+.lc small{font-size:12.5px;color:var(--mut);padding:0 2px;line-height:1.35}
+</style>
+<div id="veil" hidden></div>
+<section id="lib" hidden aria-label="Библиотека блоков"></section>
+
+<style>
+#mdl{position:fixed;inset:0;background:rgba(20,20,22,.35);display:grid;place-items:center;padding:16px;z-index:40}
+#mdl[hidden]{display:none}
+#mdlb{background:var(--pl);border-radius:16px;padding:22px;width:min(680px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#mdlb.big{width:min(900px,100%)}
+.mh{display:flex;align-items:center;gap:10px}
+.mh h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.mh .xx{margin-left:auto}
+#mdlb .r{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.dl{display:grid;gap:6px}
+.dr{display:flex;align-items:center;gap:4px;padding:10px 10px 10px 14px;background:var(--pl2);border-radius:12px;border:2px solid transparent}
+.dr.on{border-color:var(--ink);background:var(--pl)}
+.dr div{flex:1}
+.dr small{display:block;color:var(--mut);font-size:12px}
+.dr button{font-size:13px;min-height:34px}
+.dr button:hover{background:var(--pl2)}
+.jbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.jbar label{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--mut);cursor:pointer}
+.jbar .sw{margin:0;font-size:13.5px;color:var(--mut)}
+.chk{border-radius:10px;padding:10px 14px;font-size:13px}
+.chk.good{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);font-weight:600}
+.chk.badl{background:color-mix(in srgb,var(--bad) 9%,transparent);color:var(--bad)}
+.chk.wrn{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn)}
+.chk ul{margin:4px 0 0;padding-left:18px;font-weight:400}
+.chk a{color:inherit}
+.cl{display:grid;gap:8px}
+pre{margin:0;background:var(--pl2);border-radius:10px;padding:14px;font:12px/1.55 "JetBrains Mono",monospace;overflow:auto;white-space:pre;tab-size:2;max-height:56vh}
+pre .k{color:light-dark(#7a3fb0,#c79bf2)}pre .s{color:light-dark(#2d7a2d,#8fd18f)}pre .n,pre .b{color:light-dark(#b25d00,#f2b46b)}
+pre .nb{background:var(--ac);color:var(--aci);border-radius:2px;font-style:normal}
+@media (max-width:900px){body.pan #stage{padding-right:24px}#panel{top:0;width:100%;z-index:35;border:0}}
+@media (max-width:760px){
+  #top{flex-wrap:wrap;padding:8px 10px;gap:6px 4px}
+  #nm{flex:1 1 calc(100% - 140px);max-width:none;margin:0;padding:6px 8px}
+  #setb{order:5;flex:1 1 40%;border:1px solid var(--ln);background:var(--pl)}#getb{order:6;flex:1 1 40%;justify-content:center}
+  #top .tx,#getb{font-size:14.5px;min-height:42px}
+  .pv h2{font-size:21px}.dh{font-size:22px}.dh.sec{font-size:17px}
+  .lth{padding:8px}.lc b{font-size:13.5px}
+  .phd{padding:14px 14px 10px}#pb{padding:14px 14px 80px}
+  #stage{padding:16px 10px 100px}
+  .pv{padding:28px 20px}.dark{margin:-28px -20px;padding:28px 20px}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb.l span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tb button:not(.q){padding:0 8px}
+  .lbody{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .cats{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--ln);padding:8px 10px}
+  .cats button{white-space:nowrap;flex:none}
+  .lcs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dr{flex-wrap:wrap}.dr div{flex:1 1 100%}
+}
+</style>
+<div id="mdl" hidden><div id="mdlb" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+/* ===== Типограф Т—Ж (questTypography.js) ===== */
+/*
+ * Невидимые символы, на которых держится вся типографика:
+ *   U+00A0 — неразрывный пробел (не разрывать перенос строки на пробеле)
+ *   U+2060 — «склеивающий» символ (word joiner): запрещает перенос
+ *            строки в этом месте, но сам ничего не отображает
+ *   U+200B — нулевой пробел: разрешает перенос строки там, где обычно
+ *            переноса нет (используется в formatParticles)
+ */
+const QUEST_WORD_JOINER = '\u2060';
+const QUEST_NBSP = '\u00A0';
+const QUEST_ZERO_WIDTH_SPACE = '\u200B';
+
+class QuestTypography {
+
+  /**
+   * Применяет все правила к фрагменту обычного текста.
+   * Не вызывайте её для URL и разметки — только для текста.
+   *
+   * @param {string} value
+   * @return {string}
+   */
+  static format(value) {
+    let result = String(value === null || value === undefined ? '' : value);
+
+    if (!result) {
+      return result;
+    }
+
+    /* Сначала «отклеиваем» всё, что было приклеено раньше (нами или
+       редактором), затем клеим заново по правилам: результат всегда
+       одинаков, сколько бы раз текст ни прогоняли. */
+    result = QuestTypography.unglue(result);
+    result = QuestTypography.formatNumericRanges(result);
+    result = QuestTypography.formatCodes(result);
+    result = QuestTypography.formatMeasurementUnits(result);
+    result = QuestTypography.formatShortHyphenatedWords(result);
+    result = QuestTypography.formatBrandName(result);
+    result = QuestTypography.formatParticles(result);
+
+    return result;
+  }
+
+  /**
+   * Убирает «склеивающие» символы (U+2060). Неразрывные пробелы и
+   * нулевые пробелы не трогает: их правила защищены от повторного
+   * применения отдельно.
+   */
+  static unglue(value) {
+    return String(value).replace(new RegExp(QUEST_WORD_JOINER, 'g'), '');
+  }
+
+  /**
+   * Номера документов, бланков, кодов и другие «слова» из букв и цифр,
+   * склеенные дефисом или слешем, не переносятся по частям:
+   * 148-1/у-04(л), 107/у-НП, 3867-р, 25-1/11441, 12-03-2024.
+   * Вместо тега <nobr> клеим невидимым символом U+2060.
+   *
+   * После «№» ставится неразрывный пробел, чтобы номер не оставался
+   * в конце строки отдельно от знака.
+   */
+  static formatCodes(value) {
+    const glue = QUEST_WORD_JOINER;
+
+    return String(value)
+      .replace(
+        /(?<![\p{L}\p{N}])[\p{L}\p{N}()]+(?:[-/][\p{L}\p{N}()]+)+/gu,
+        token => (
+          /\d/.test(token)
+            ? token.replace(/([-/])/g, `${glue}$1${glue}`)
+            : token
+        )
+      )
+      .replace(/№[ \t]+(?=[\p{L}\p{N}])/gu, `№${QUEST_NBSP}`);
+  }
+
+  /**
+   * Диапазоны чисел: 30-39 → 30\u2060—\u206039, 5–10 → 5\u2060–\u206010.
+   *
+   * Тип тире НЕ меняем — только приклеиваем невидимой склейкой то тире,
+   * которое уже стоит в доке. По ручным тестам на проде разные диапазоны
+   * оформлены по-разному («3\u2060—\u20606 месяцев» — длинным тире, «5\u2060–\u206010 лет»,
+   * «13\u2060–\u206015%» — коротким): единого правила нет, это, похоже, зависит от
+   * того, как диапазон набирали в Google Docs (с пробелами вокруг дефиса
+   * автозамена даёт длинное тире, вплотную между цифрами — короткое).
+   * Раньше здесь всё приводилось к длинному тире принудительно — это
+   * ломало диапазоны, набранные коротким.
+   *
+   * Числа, которые примыкают к буквам, слешам или другим дефисам
+   * (148-1/у-04, 12-03-2024), диапазонами не считаются.
+   */
+  static formatNumericRanges(value) {
+    return String(value)
+      .replace(
+        /(?<![\w/\-–—])(\d+)[ \t]*([-–—])[ \t]*(\d+)(?![\w/\-–—])/g,
+        (match, a, dash, b) => `${a}${QUEST_WORD_JOINER}${dash}${QUEST_WORD_JOINER}${b}`
+      )
+      /* Диапазоны кодов МКБ: F03—F09, N30-N32, E10.0—E10.9 — тот же принцип: тире не меняем */
+      .replace(
+        /(?<![\w/\-–—])([A-Z]\d{1,3}(?:\.\d+)?)[ \t]*([-–—])[ \t]*([A-Z]\d{1,3}(?:\.\d+)?)(?![\w/\-–—])/g,
+        (match, a, dash, b) => `${a}${QUEST_WORD_JOINER}${dash}${QUEST_WORD_JOINER}${b}`
+      );
+  }
+
+  /**
+   * Единицы измерения, валюты, проценты, годы.
+   * 80 м² → 80 м², 15 % → 15 %, 2026 г. → 2026 г.
+   */
+  static formatMeasurementUnits(value) {
+    const units = [
+      'кВт[·⋅]?ч', 'кВт', 'МВт', 'Вт',
+      'км²', 'дм²', 'см²', 'мм²', 'м²',
+      'км³', 'дм³', 'см³', 'мм³', 'м³',
+      'км', 'дм', 'см', 'мм', 'м',
+      'мг', 'кг', 'г', 'т',
+      'мкл', 'мл', 'дл', 'л',
+      'га'
+    ].join('|');
+
+    const boundary = '(?=[\\s.,!?;:)]|$)';
+
+    /*
+     * Во всех правилах ниже пробел между числом и единицей только
+     * «склеивается» (заменяется неразрывным). Если пробела нет
+     * («30%», «500₽»), текст остаётся как есть: в референсных квестах
+     * проценты пишутся слитно, и добавлять пробел мы не должны.
+     */
+    let result = String(value);
+
+    result = result.replace(
+      new RegExp(`(\\d)[ \\t\\u00A0]+(${units})${boundary}`, 'gi'),
+      `$1${QUEST_NBSP}$2`
+    );
+
+    result = result.replace(
+      /(\d)[ \t\u00A0]+%/g,
+      `$1${QUEST_NBSP}%`
+    );
+
+    result = result.replace(
+      /(\d)[ \t\u00A0]*°[ \t\u00A0]*([CС])/g,
+      `$1${QUEST_NBSP}°$2`
+    );
+
+    result = result.replace(
+      /(\d)[ \t\u00A0]+(₽|\$|€|£|¥)/g,
+      `$1${QUEST_NBSP}$2`
+    );
+
+    result = result.replace(
+      new RegExp(`(\\d)[ \\t\\u00A0]+(руб\\.?|долл\\.?|евро)${boundary}`, 'gi'),
+      `$1${QUEST_NBSP}$2`
+    );
+
+    result = result.replace(
+      new RegExp(`\\b((?:19|20)\\d{2})[ \\t\\u00A0]+г\\.${boundary}`, 'g'),
+      `$1${QUEST_NBSP}г.`
+    );
+
+    result = result.replace(
+      new RegExp(
+        `(\\d)[ \\t\\u00A0]+(год|года|году|годом|годы|годах|лет)${boundary}`,
+        'gi'
+      ),
+      `$1${QUEST_NBSP}$2`
+    );
+
+    return result;
+  }
+
+  /**
+   * Короткие слова через дефис не переносятся:
+   * из-за, какое-то, 3867-р.
+   */
+  static formatShortHyphenatedWords(value) {
+    const letters = 'А-ЯЁа-яёA-Za-z0-9';
+
+    const pattern = new RegExp(
+      `(^|[^${letters}-])([${letters}]+)-([${letters}]+)([ \\t\\u00A0]+|(?=$|[^${letters}-]))`,
+      'g'
+    );
+
+    return String(value).replace(
+      pattern,
+      (match, prefix, firstPart, secondPart, whitespace) => {
+        const hasShortPart = firstPart.length <= 4 || secondPart.length <= 4;
+
+        if (!hasShortPart) {
+          return match;
+        }
+
+        const glued = firstPart + QUEST_WORD_JOINER + '-' + QUEST_WORD_JOINER + secondPart;
+
+        return prefix + glued + (whitespace ? ' ' : '');
+      }
+    );
+  }
+
+  /** Т—Ж: бренд не разрывается. */
+  static formatBrandName(value) {
+    return String(value).replace(
+      /Т\u2060?—\u2060?Ж/g,
+      `Т${QUEST_WORD_JOINER}—${QUEST_WORD_JOINER}Ж`
+    );
+  }
+
+  /**
+   * Частицы «же», «ли», «бы» не отрываются от предыдущего слова,
+   * а после них разрешён перенос строки.
+   */
+  static formatParticles(value) {
+    return String(value)
+      .replace(
+        /([А-ЯЁа-яёA-Za-z]+)[ \t ]+(же|ли|бы)[ \t ]+(?!\u200B)/gi,
+        `$1${QUEST_NBSP}$2 ${QUEST_ZERO_WIDTH_SPACE}`
+      )
+      .replace(
+        /([А-ЯЁа-яёA-Za-z]+)[ \t ]+(же|ли|бы)(?=[.,!?;:]|$)/gi,
+        `$1${QUEST_NBSP}$2`
+      );
+  }
+}
+/* ===== /типограф ===== */
+const $=s=>document.querySelector(s);
+const NB='\u00A0', LS='\u2028';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/[\u2028\n]/g,'<br>');
+const has=s=>String(s??'').trim()!=='';
+const G=(s,l)=>has(s)?md(s):`<span class="gh">${l}</span>`;
+const tx=s=>md(s).replace(/\{offer\}/g,'<u>с офертой</u>').replace(/\{email\}/g,'<u>почта@пример.ру</u>').replace(/\{courseLink\}/g,'<u>курса</u>');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const F=(k,t,l,o={})=>({k,t,l,...o});
+const typoOk=s=>{const n=String(s).replace(/\u2060+/g,'\u2060');return QuestTypography.format(n)===n};
+const autoUrl=n=>`/landing/podpiska-na-${n}-success/`;
+
+/* ---------- справочники ---------- */
+const PRE={icons:[['hand.png','https://static2.tinkoffjournal.ru/subscription-landing/v1/hand.png'],['image.png','https://static2.tinkoffjournal.ru/subscription-landing/v1/image.png']]};
+const TOPICS=[["main", "/rich-page/", "https://img-cdn.tinkoffjournal.ru/i/Ujv45HH_-lscOCixY-H-arDB0j5xcMvAkkNV-LinQ1Y/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1zdWJib3Ru/aWstY2FyZC5jbXQx/ZWtkZHNwNmgucG5n", "https://img-cdn.tinkoffjournal.ru/i/PQbtdXAEkPEAeGEo9cQRsIOHS_-pQUDtPAn-3uP01zg/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1zdWJib3Ru/aWstbW9iLjluMGp5/azNhOHI0NC5wbmc"], ["investnik", "/investnik-page/", "https://img-cdn.tinkoffjournal.ru/i/uZWfx9jaPpLoBPXG-lDuhr5bjmI9PAJaeSWbZ0FOhZw/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1pbnZlc3Qt/Y2FyZC42d2ltZHlr/OWp4MHkucG5n", "https://img-cdn.tinkoffjournal.ru/i/1B4h-Tt2JAYxqKpk65UydyjjnvYhKkLN1bUvWaDJ6Ug/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1pbnZlc3Qt/Y2FyZC1tb2IudmR5/dm5qYndzbDl4LnBu/Zw"], ["business", "/business-page/", "https://img-cdn.tinkoffjournal.ru/i/7rczB9F7vaXhlcGRCXxjOF-A-dL3M-AesfJyIWhVe8Q/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1idXNpbmVz/cy1jYXJkLnM3cmxu/eHhiYnd1bi5wbmc", "https://img-cdn.tinkoffjournal.ru/i/gg3aKIZy7YSn_GEQbenZwirPaliSJ_vEUpVrPB_atKs/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1idXNpbmVz/cy1jYXJkLW1vYi5z/eGZlMmMwc3pzOG4u/cG5n"], ["auto", "/vroom-vroom-page/", "https://img-cdn.tinkoffjournal.ru/i/il5usxfBO_BmO_TSBFCWu2LxJBrUuPyympyDTSRak8s/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1hdXRvLWNh/cmQuaTNycHk5bmdm/MngxLnBuZw", "https://img-cdn.tinkoffjournal.ru/i/4l7bLUtntvykAh00G0Savvdm-sd_V53vKH5mQMghlzg/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1hdXRvLWNh/cmQtbW9iLnZuZGo0/MDhtOHBxMC5wbmc"], ["laws-digest", "/laws-page/", "https://img-cdn.tinkoffjournal.ru/i/a5a58s2aQLltNCi8PetX48C4qatI8PAJSKF9zVBBk5A/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1kaWRnZXN0/LWxhdy1jYXJkLmc0/ZnI3Z2ZrenN0bS5w/bmc", "https://img-cdn.tinkoffjournal.ru/i/CfFzXLNWkRLGqc8btLZmmSvxPFtqrRFnzPu11NIG5Pg/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1kaWRnZXN0/LWxhdy1jYXJkLW1v/Yi5yd2d2ZGp2Ynpq/Z24ucG5n"], ["parents", "/stakanvody-page/", "https://img-cdn.tinkoffjournal.ru/i/kpplxIa6MPL8C-4o5Cv-cALCthFaKY517HO0DmmxvTU/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1zdGFrYW4t/dm9keS1jYXJkLnEw/Z2xnei5wbmc", "https://img-cdn.tinkoffjournal.ru/i/h5Fo4EWAxsMSa-0S70Im87JyivupA1cM0nEEqwei5Bc/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1zdGFrYW4t/dm9keS1jYXJkLW1v/Yi5sY3Z0ZnoucG5n"], ["medicine", "/eto-norma-page/", "https://img-cdn.tinkoffjournal.ru/i/f8hDBnOCDu_NIP2VMCL0aA0O97xQMpHgH1Yf2oCF2dc/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1tZWRpY2lu/ZS1jYXJkLnlodXNk/Yy5wbmc", "https://img-cdn.tinkoffjournal.ru/i/H2DieSwpGn32eICuH9YeiplWm6IZl118zsfygpAxco0/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1tZWRpY2lu/ZS1jYXJkLW1vYi5r/a3lhb2EucG5n"], ["chemodan", "/travel-page/", "https://img-cdn.tinkoffjournal.ru/i/c9uge6jbkpWaehA2hcqcqCgCaN35Ou9sa5LRCyPNZbE/w:1400/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1jaGVtb2Rh/bi1jYXJkLmgzN2ti/cy5wbmc", "https://img-cdn.tinkoffjournal.ru/i/AsURtynaWqhv4kd4xhCcdnqgYVtE3E5h79aWEFytOyI/w:480/q:80/aHR0cHM6Ly9pbWct/Y2RuLnRpbmtvZmZq/b3VybmFsLnJ1Ly0v/bWFpbC1jaGVtb2Rh/bi1jYXJkLW1vYi5t/NXEzeWsucG5n"]];
+const PRIV=['3. Использование персональных данных пользователей.',
+'3.1. Редакция обрабатывает и хранит только те персональные данные пользователей, которые необходимы для функционирования сайта, то есть в целях идентификации пользователей на сайте, в целях поддержания связи с пользователем, в том числе направления запросов и информации, касающейся использования сайта, в целях получения информации о перемещениях пользователя на сайте для оптимизации Контента.',
+'3.2. Редакция принимает все необходимые меры для защиты персональных данных пользователя от неправомерного доступа, изменения, раскрытия или уничтожения. Редакция предоставляет доступ к персональным данным пользователя только тем работникам, подрядчикам и агентам редакции, которым эта информация необходима для обеспечения функционирования сайта и предоставления пользователю доступа к его использованию.',
+'3.3. Редакция вправе использовать предоставленную пользователем информацию, в том числе персональные данные, а также передавать ее третьим лицам в целях обеспечения соблюдения требований действующего законодательства Российской Федерации, защиты прав и интересов пользователей, редакции, третьих лиц (в том числе в целях выявления, проверки/расследования и/или пресечения противоправных действий). Раскрытие предоставленной пользователем информации может быть произведено лишь в соответствии с действующим законодательством Российской Федерации по требованию суда, правоохранительных органов, а равно в иных предусмотренных законодательством Российской Федерации случаях.',
+'3.4. В случае если пользователем при использовании сайта предоставляется контактная информация, редакция вправе направлять сообщения пользователю с использованием такой контактной информации. Пользователь дает согласие на получение сообщений и рассылок от редакции сайта, в том числе рекламного характера.'];
+const OFFER_HELP='Для проверки вашей карты спишем с нее 11 рублей, следующие платежи будут списываться раз в месяц. Когда оплатите, согласитесь {offer}.';
+const FORM_HELP='Через минуту пришлем вам письмо для подтверждения подписки. Нажмите кнопку внутри — и будете получать нашу рассылку раз в неделю';
+
+/* ---------- схемы блоков ---------- */
+const DEFS={
+description:{n:'Основное описание',f:[
+  F('title','text','Заголовок',{hint:'Можно оставить пустым, например у блока только с формой'}),F('subtitle','text','Подзаголовок',{opt:1}),
+  F('description','strs','Описание',{opt:1,md:1,add:'абзац'}),
+  F('additionalTitle','text','Дополнительный заголовок',{opt:1}),F('additionalDescription','strs','Дополнительное описание',{opt:1,md:1,add:'абзац'}),
+  F('formHelp','area','Подсказка под формой',{opt:1,hint:'{offer} станет ссылкой на оферту'}),
+  F('buttonText','text','Текст кнопки',{opt:1,ph:'Подписаться',hint:'Если пусто — «Подписаться»'}),
+  F('successLandingUrl','text','Адрес страницы успеха',{opt:1,raw:1,auto:1}),
+  F('hideForm','bool','Скрыть форму подписки',{opt:1}),F('showReturnButton','bool','Кнопка возврата в журнал или учебник',{opt:1}),
+  F('isProLanding','bool','Кнопка возврата ведет в учебник',{opt:1}),F('isBlockWithLogo','bool','Логотипы Т—Ж и рассылки, без описания',{opt:1}),
+  F('isSecondary','bool','Второстепенный: заголовок меньше',{opt:1})]},
+subscription:{n:'Форма подписки',f:[F('formHelp','area','Текст под формой',{req:1}),F('successLandingUrl','text','Адрес страницы успеха',{raw:1,auto:1}),F('buttonText','text','Текст кнопки',{opt:1})],
+  d:{formHelp:'',successLandingUrl:''}},
+'urania-description':{n:'Курсы Учебника',f:[F('courses','map','Курсы',{item:[F('title','text','Заголовок',{req:1}),F('description','strs','Описание',{md:1,add:'абзац',hint:'{email} — почта читателя, {courseLink} — ссылка на курс'}),F('courseTitle','text','Название курса',{opt:1}),F('link','url','Ссылка на курс',{opt:1})]})],
+  d:{courses:{default:{title:'',description:['']}}}},
+heading:{n:'Заголовок H2 / H3',f:[F('content','text','Текст заголовка',{req:1}),F('level','sel','Уровень',{o:[2,3],num:1})],d:{content:'',level:2}},
+paragraph:{n:'Текст',f:[F('content','area','Текст',{req:1})],d:{content:''}},
+text:{n:'Заголовок и абзацы',f:[F('title','text','Заголовок'),F('description','strs','Абзацы',{md:1,add:'абзац'})],d:{title:'',description:['']}},
+'about-author':{n:'Об авторе',f:[F('title','text','Заголовок'),F('author','obj','Автор',{item:[F('image','url','Аватарка',{req:1,hint:'150×150 px, до 300 КБ'}),F('name','text','Имя',{req:1}),F('caption','text','Подпись')]}),
+  F('description','area','Описание',{md:1}),F('quote','obj','Цитата',{item:[F('bold','text','Жирное начало'),F('text','area','Текст',{md:1})]})],
+  d:{title:''}},
+'how-it-works':{n:'Как это работает',f:[F('title','text','Заголовок блока'),F('groups','list','Списки',{item:[F('title','text','Заголовок списка'),F('highlights','strs','Пункты',{md:1,add:'пункт'})]})],
+  d:{title:'',groups:[{title:'',highlights:['','','']}]}},
+list:{n:'Список',f:[F('listIcon','url','Иконка пунктов',{req:1,pre:'icons'}),F('items','list','Пункты',{item:[F('title','text','Текст',{req:1}),F('link','url','Ссылка',{opt:1})]})],
+  d:{listIcon:'',items:[{title:''}]}},
+'email-examples':{n:'Примеры писем',f:[F('title','text','Заголовок'),F('listIcon','url','Иконка пунктов',{req:1,pre:'icons'}),F('examples','list','Письма',{item:[F('title','text','Название письма',{req:1}),F('link','url','Ссылка на пример',{req:1})]})],
+  d:{title:'',listIcon:'',examples:[{title:'',link:''}]}},
+articles:{n:'Список статей',f:[F('items','list','Статьи',{item:[F('coverUrl','url','Обложка',{req:1,hint:'500×500 px, до 300 КБ — на лендинге выводится 50×50'}),F('title','text','Заголовок',{req:1}),F('link','url','Ссылка',{req:1})]})],d:{items:[{}]}},
+image:{n:'Картинка на всю ширину',f:[F('source','url','Ссылка на картинку',{req:1,hint:'800 px в ширину, до 1 МБ'}),F('alt','text','Подпись для скринридеров')]},
+about:{n:'Картинки с подписями',f:[F('items','list','Карточки',{item:[F('header','text','Заголовок'),F('description','area','Описание',{md:1}),F('image','url','Картинка',{req:1,hint:'760×440 px, до 300 КБ'})]})],d:{items:[{},{}]}},
+reviews:{n:'Отзывы',f:[F('title','text','Заголовок'),F('reviews','list','Отзывы',{item:[F('image','url','Аватарка',{req:1}),F('datetime','text','Дата или подпись',{hint:'Дата отзыва или пара слов об авторе'}),F('name','text','Имя автора',{req:1}),F('description','area','Текст',{md:1,req:1})]})],
+  d:{title:'',reviews:[{}]}},
+'other-topics':{n:'Карточки других рассылок',f:[F('title','text','Заголовок'),F('topics','list','Рассылки',{topics:1,item:[F('name','text','Топик из Mindbox',{req:1,raw:1,topic:1,ph:'Название рассылки'}),F('url','text','Ссылка на лендинг',{req:1,raw:1,ph:'Ссылка на лендинг рассылки'}),F('image','obj','Картинка',{item:[F('desktop','url','Для компьютеров',{req:1,hint:'440×490 px, до 300 КБ'}),F('mobile','url','Для телефонов',{req:1,hint:'480×236 px, до 300 КБ'})]})]})],
+  d:{title:'',topics:[{}]},
+  note:'Авторизованному читателю показываются только рассылки, на которые он не подписан. Картинки рассылок запоминаются в этом браузере: заполните их один раз — дальше подставятся сами.'},
+'privacy-policy':{n:'Политика и отписка',f:[F('title','text','Текст псевдоссылки'),F('rows','strs','Абзацы политики',{add:'абзац',priv:1,ph:'Текст политики'}),F('unsubscribeLinkText','text','Текст ссылки на отписку',{opt:1,hint:'Ведет на отписку в CloudPayments, нужна только платной рассылке'})],
+  d:{title:'',rows:[''],unsubscribeLinkText:''}}
+};
+const V={
+ sub:{title:'',subtitle:'',description:['']},
+ sec:{title:'',description:[''],isSecondary:true},
+ ok:{title:'',description:[''],hideForm:true,showReturnButton:true},
+ paid:{title:'',isBlockWithLogo:true},
+ form:{title:''}
+};
+const PAL=[
+ ['Шапка и формы',[['description','Шапка с формой',V.sub],['description','Шапка без формы',{title:'',subtitle:'',description:[''],hideForm:true}],['description','Только форма',V.form],['description','Второстепенная форма',V.sec],['description','Успешная подписка',V.ok],['description','Платная рассылка, старая',V.paid],['subscription'],['urania-description']]],
+ ['Текст',[['heading'],['paragraph'],['text'],['about-author']]],
+ ['Списки',[['how-it-works'],['list'],['email-examples'],['articles']]],
+ ['Картинки и карточки',[['image'],['about'],['reviews'],['other-topics']]],
+ ['Подвал',[['privacy-policy']]]
+];
+/* ---------- данные ---------- */
+const blank=fs=>Object.fromEntries(fs.map(f=>[f.k,f.t==='bool'?false:f.t==='strs'||f.t==='list'||f.t==='map'?[]:f.t==='obj'?blank(f.item):f.t==='sel'?f.o[0]:'']));
+function norm(fs,v){const o={...blank(fs),...(v&&typeof v==='object'&&!Array.isArray(v)?v:{})};
+ for(const f of fs){const x=o[f.k];
+  if(f.t==='list')o[f.k]=(Array.isArray(x)?x:[]).map(it=>norm(f.item,it));
+  else if(f.t==='obj')o[f.k]=norm(f.item,x);
+  else if(f.t==='map')o[f.k]=Array.isArray(x)?x:Object.entries(x&&typeof x==='object'?x:{}).map(([k,val])=>({_key:k,...norm(f.item,val)}));
+  else if(f.t==='strs')o[f.k]=Array.isArray(x)?x.map(String):(has(x)?[String(x)]:[]);
+  else if(f.t==='bool')o[f.k]=!!x;
+  else if(f.t!=='sel')o[f.k]=x==null?'':String(x);}
+ return o}
+const TY=s=>QuestTypography.format(s);
+function out(fs,v){const o={},known=new Set(fs.map(f=>f.k));
+ for(const f of fs){let x=v?.[f.k];const ty=!f.raw&&f.t!=='url';
+  if(f.t==='list')x=(x||[]).map(it=>out(f.item,it));
+  else if(f.t==='obj')x=out(f.item,x||{});
+  else if(f.t==='map'){const m={};for(const e of x||[]){const{_key,...r}=e;m[_key]=out(f.item,r)}x=m}
+  else if(f.t==='strs')x=(x||[]).filter(has).map(s=>TY(s));
+  else if(f.t==='bool')x=!!x;
+  else if(f.t==='sel')x=f.num?Number(x):x;
+  else{x=x??'';if(ty&&x)x=TY(x);if(!ty)x=String(x).trim()}
+  if(f.opt&&(x===''||x===false||(Array.isArray(x)&&!x.length)||(f.t==='obj'&&Object.values(x).every(e=>e===''))))continue;
+  o[f.k]=x}
+ for(const k in v||{})if(!known.has(k)&&!k.startsWith('_'))o[k]=v[k];
+ return o}
+let uid=Date.now();
+const mk=(t,props,v)=>{const d=DEFS[t];return{id:'b'+(uid++),type:t,v:v||'',props:d?norm(d.f,clone(props||d.d||{})):clone(props||{})}};
+const exportBlock=b=>({type:b.type,props:DEFS[b.type]?out(DEFS[b.type].f,b.props):b.props});
+
+const blankPage=()=>({name:'',pointOfContact:'',pocAuto:true,twSync:true,isl:true,og:{},extra:{}});
+const poc=(pg=page)=>pg.pocAuto?(has(pg.name)?pg.name.trim()+'-landing-page':''):pg.pointOfContact;
+const nm=()=>page.name.trim();
+let D={drafts:[],cur:null,esc:true,typo:true,dev:'desk',lib:{topics:{}}};
+let blocks=[],sel=null,page=blankPage(),hist=[],lastSnap=0,tab='fields';
+const opened=new Set();
+const KEY='crmLandingBuilder.v3';
+const dr=()=>D.drafts.find(d=>d.id===D.cur);
+function sync(touch){const d=dr();if(!d)return;d.blocks=blocks;d.page=page;d.sel=sel;if(touch)d.updated=Date.now()}
+function save(touch=true){sync(touch);try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.drafts)&&s.drafts.length){D={...D,...s,lib:{topics:{},...(s.lib||{})}};if(!dr())D.cur=D.drafts[0].id;return true}}catch{}
+ try{const o=JSON.parse(localStorage.getItem('crmLandingBuilder.v2'));if(o&&Array.isArray(o.blocks)&&o.blocks.length){D.drafts=[{id:'d'+(uid++),updated:Date.now(),blocks:o.blocks,page:{...blankPage(),...o.page},sel:o.sel}];D.cur=D.drafts[0].id;return true}}catch{}
+ return false}
+function use(id){sync(false);D.cur=id;const d=dr();blocks=d.blocks;page={...blankPage(),...d.page};sel=null;hist=[];lastSnap=0}
+function newDraft(pg,bl){const d={id:'d'+(uid++),updated:Date.now(),page:pg,blocks:bl,sel:bl[0]?.id||null};D.drafts.push(d);use(d.id);all()}
+function snap(typing){const now=Date.now();if(typing&&now-lastSnap<1500){lastSnap=now;return}lastSnap=typing?now:0;hist.push(JSON.stringify({blocks,sel,page}));if(hist.length>120)hist.shift()}
+function undo(){const s=hist.pop();if(!s)return;const o=JSON.parse(s);blocks=o.blocks;sel=o.sel;page=o.page;lastSnap=0;all()}
+const cur=()=>blocks.find(b=>b.id===sel);
+const getP=(o,p)=>p.reduce((a,k)=>a?.[k],o);
+const setP=(o,p,v)=>{getP(o,p.slice(0,-1))[p.at(-1)]=v};
+function defAt(fs,p){let f=null;for(const s of p){if(typeof s==='number'){fs=f.item;continue}f=fs.find(x=>x.k===s);if(!f)return null;if(f.t==='obj')fs=f.item}return f}
+function cfgToDraft(d,arr){const bl=arr.map(x=>mk(x.type,x.props||{}));let pg=blankPage();
+ if(d&&!Array.isArray(d)&&Array.isArray(d.blocks)){const{name,blocks:_b,opengraph,pointOfContact,isSuccessLanding,...extra}=d,g={...(opengraph&&typeof opengraph==='object'?opengraph:{})};
+  pg={name:name||'',pointOfContact:pointOfContact||'',pocAuto:!!name&&pointOfContact===name+'-landing-page',twSync:['title','description','image'].every(t=>(g['twitter:'+t]||'')===(g['og:'+t]||'')),og:g,isl:isSuccessLanding===true,extra}}
+ return[pg,bl]}
+function topicItem(n){const t=TOPICS.find(x=>x[0]===n)||[],l=D.lib.topics[n]||{};return{name:n,url:t[1]||'',image:{desktop:l.desktop||t[2]||'',mobile:l.mobile||t[3]||''}}}
+function learn(){for(const b of blocks)if(b.type==='other-topics')for(const t of b.props.topics||[])if(has(t.name)&&has(t.image?.desktop)&&has(t.image?.mobile))D.lib.topics[t.name.trim()]={desktop:t.image.desktop.trim(),mobile:t.image.mobile.trim()}}
+
+/* ---------- проверка ---------- */
+function walk(fs,v,pre,w){for(const f of fs){const x=v?.[f.k],nm=pre+f.l;
+ if(f.req&&['text','area','url'].includes(f.t)&&!has(x))w.push('Пусто: '+nm);
+ if(f.t==='url'&&has(x)&&!/^(https?:\/\/|\/)/.test(String(x).trim()))w.push('Похоже на битую ссылку: '+nm);
+ if(f.t==='list'){(x||[]).forEach((it,i)=>walk(f.item,it,pre+f.l+' '+(i+1)+' → ',w));if(!(x||[]).length)w.push('Нет ни одного элемента: '+nm)}
+ if(f.t==='obj')walk(f.item,x,pre+f.l+' → ',w);
+ if(f.t==='map'){const ks=(x||[]).map(e=>e._key);ks.forEach((k,i)=>{if(!has(k))w.push('У курса '+(i+1)+' нет слага');else if(ks.indexOf(k)!==i)w.push('Слаг повторяется: '+k)});(x||[]).forEach(e=>walk(f.item,e,pre+(e._key||'?')+' → ',w))}}}
+function warns(b){const d=DEFS[b.type];if(!d)return['Тип «'+b.type+'» не из набора — проверьте вручную'];const w=[],p=b.props;walk(d.f,p,'',w);
+ if(b.type==='urania-description'&&!(p.courses||[]).some(e=>e._key==='default'))w.unshift('Нет курса default — страница не откроется');
+ if(b.type==='heading'&&![2,3].includes(Number(p.level)))w.push('Уровень заголовка — только 2 или 3');
+ if(b.type==='description'&&!p.hideForm&&!has(p.successLandingUrl))w.push('У формы нет адреса страницы успеха');
+ if(b.type==='description'&&p.hideForm&&!has(p.title)&&!(p.description||[]).some(has))w.push('Блок пустой: нет ни заголовка, ни формы');
+ if(b.type==='subscription'&&!has(p.successLandingUrl))w.push('Нет адреса страницы успеха');
+ if(b.type==='privacy-policy'&&!(p.rows||[]).some(has))w.push('Нет текста политики');
+ return w}
+function pw(pg=page){const w=[];if(has(pg.name)&&!/^[a-z0-9-]+$/.test(pg.name.trim()))w.push('В имени конфига только латиница, цифры и дефисы');return w}
+function ogMissing(pg=page){const g=pg.og||{};return[['og:title','заголовок'],['og:description','описание'],['og:image','картинка для Фейсбука и Телеграма'],['vk:image','картинка для ВК']].filter(([k])=>!has(g[k])).map(x=>x[1])}
+
+/* ---------- схема ---------- */
+const bad=new Set();
+const ph=(u,c)=>has(u)&&!bad.has(u.trim())?`<img class="${c}" src="${esc(u.trim())}" alt="" data-u="${esc(u.trim())}">`:`<div class="ph ${c}${has(u)?'':' no'}">${has(u)?'картинка':'нет картинки'}</div>`;
+const icon=u=>has(u)&&!bad.has(u.trim())?`<img class="ic" src="${esc(u.trim())}" alt="" data-u="${esc(u.trim())}" data-ic>`:'<span class="ptr">→</span>';
+const TILE=['#2b2b2b','#e84d2c','#7d90a3','#ffd84a','#e7e7e7','#eaff00','#b5f227','#a8cdf0','#14b354'];
+const PV={
+ description:(p,b)=>{let h='';const t=has(p.title),ds=(p.description||[]).some(has),fo=b&&b.v==='Только форма'||(!b?.v&&!t&&!ds&&!p.hideForm&&!p.isBlockWithLogo);
+  if(!fo)h+=p.isBlockWithLogo?'<div class="lg">Т—Ж &nbsp;·&nbsp; рассылка</div>':'<div class="lg">Т—Ж</div>';
+  if(t)h+=`<div class="dh${p.isSecondary?' sec':''}">${md(p.title)}</div>`;else if(!fo)h+=`<div class="dh gh${p.isSecondary?' sec':''}">Заголовок</div>`;
+  if(has(p.subtitle))h+=`<div class="sub">${md(p.subtitle)}</div>`;
+  if(!p.isBlockWithLogo&&!fo)h+=((p.description||[]).length?p.description:['']).map(s=>`<p class="dc">${G(s,'Описание')}</p>`).join('');
+  if(has(p.additionalTitle))h+=`<h4 class="dc">${md(p.additionalTitle)}</h4>`;
+  h+=(p.additionalDescription||[]).filter(has).map(s=>`<p class="dc">${md(s)}</p>`).join('');
+  if(!p.hideForm)h+=`<div class="form"><span class="inp">Электронная почта</span><span class="btn">${esc(p.buttonText||'Подписаться')}</span></div><div class="fh">${has(p.formHelp)?tx(p.formHelp):'<span class="gh">Подсказка под формой</span>'}</div>`;
+  if(p.showReturnButton)h+=`<span class="btn2">Вернуться в ${p.isProLanding?'учебник':'журнал'}</span>`;
+  return h},
+ subscription:p=>`<div class="form"><span class="inp">Электронная почта</span><span class="btn">${esc(p.buttonText||'Подписаться')}</span></div><div class="fh">${has(p.formHelp)?tx(p.formHelp):'<span class="gh">Подсказка под формой</span>'}</div>`,
+ 'urania-description':p=>{const cs=p.courses||[],d=cs.find(c=>c._key==='default')||cs[0];return`<div class="dark">${d?`<h2>${G(d.title,'Заголовок')}</h2>${((d.description||[]).length?d.description:['']).map(s=>`<p>${has(s)?tx(s):'<span class="gh">Описание</span>'}</p>`).join('')}`:'<p>Нет курсов</p>'}<div class="chips">${cs.map(c=>`<span>${esc(c._key)}</span>`).join('')}</div></div>`},
+ heading:p=>Number(p.level)===3?`<h3>${G(p.content,'Заголовок третьего уровня')}</h3>`:`<h2>${G(p.content,'Заголовок второго уровня')}</h2>`,
+ paragraph:p=>`<p>${G(p.content,'Текст абзаца')}</p>`,
+ text:p=>`<h2>${G(p.title,'Заголовок')}</h2>${(p.description||[]).map(s=>`<p>${G(s,'Абзац')}</p>`).join('')}`,
+ 'about-author':p=>`<h2>${G(p.title,'Заголовок')}</h2><div class="row">${ph(p.author?.image,'av')}<div><b>${G(p.author?.name,'Имя автора')}</b><br>${G(p.author?.caption,'Подпись')}</div></div><p>${G(p.description,'Описание')}</p><div class="qt">${has(p.quote?.bold)||has(p.quote?.text)?`<b>${esc(p.quote.bold)}</b>${md(p.quote.text)}`:'<span class="gh">Цитата</span>'}</div>`,
+ 'how-it-works':p=>`<h2>${G(p.title,'Заголовок')}</h2>${(p.groups||[]).map(g=>`<h4>${G(g.title,'Заголовок списка')}</h4><div class="g3">${(g.highlights||[]).map(s=>`<div class="row" style="align-items:flex-start;margin:0"><span class="mk">★</span><span>${G(s,'Пункт')}</span></div>`).join('')}</div>`).join('')}`,
+ list:p=>(p.items||[]).map(i=>`<div class="row">${icon(p.listIcon)}${has(i.link)?`<u>${md(i.title)}</u>`:G(i.title,'Пункт списка')}</div>`).join(''),
+ 'email-examples':p=>`<h2>${G(p.title,'Заголовок')}</h2>${(p.examples||[]).map(i=>`<div class="row">${icon(p.listIcon)}${has(i.title)?`<u>${md(i.title)}</u>`:G('','Название письма')}</div>`).join('')}`,
+ articles:p=>(p.items||[]).map(i=>`<div class="row">${ph(i.coverUrl,'sq')}<span>${G(i.title,'Заголовок статьи')}</span></div>`).join(''),
+ image:p=>`${ph(p.source,'wide')}${has(p.alt)?`<small>alt: ${esc(p.alt)}</small>`:''}`,
+ about:p=>`<div class="g2">${(p.items||[]).map(i=>`<div>${ph(i.image,'wide')}<h4>${G(i.header,'Заголовок')}</h4><p>${G(i.description,'Описание')}</p></div>`).join('')}</div>`,
+ reviews:p=>`<h2>${G(p.title,'Заголовок')}</h2>${(p.reviews||[]).map(r=>`<div class="rv"><div class="row" style="margin:0 0 6px">${ph(r.image,'av')}<div><b>${G(r.name,'Имя')}</b><div class="d">${G(r.datetime,'Дата')}</div></div></div>${G(r.description,'Текст отзыва')}</div>`).join('')}`,
+ 'other-topics':p=>`<h2>${G(p.title,'Заголовок')}</h2><div class="g3 tiles">${(p.topics||[]).map((t,i)=>{const c=i%TILE.length;return`<div class="tile" style="background:${TILE[c]};color:${[3,4,5,6].includes(c)?'#111':'#fff'}">${has(t.name)?esc(t.name):'<span style="opacity:.55">Название рассылки</span>'}</div>`}).join('')||'<span class="gh">Нет рассылок</span>'}</div>`,
+ 'privacy-policy':p=>`<p>${has(p.title)?`<u style="border-bottom-style:dashed">${esc(p.title)}</u>`:'<span class="gh">Текст ссылки на политику</span>'}</p><div class="pp">${(p.rows||[]).some(has)?'':'<span class="gh">Текст политики</span>'}${(p.rows||[]).filter(has).slice(0,2).map(s=>md(s.length>160?s.slice(0,160)+'…':s)).join('<br>')}${(p.rows||[]).length>2?'<br>…':''}</div>${has(p.unsubscribeLinkText)?`<p style="margin-top:10px"><u>${esc(p.unsubscribeLinkText)}</u></p>`:''}`
+};
+document.addEventListener('error',e=>{const t=e.target;if(t.tagName!=='IMG'||!t.dataset.u)return;bad.add(t.dataset.u);
+ if(t.hasAttribute('data-ic')){const s=document.createElement('span');s.className='ptr';s.textContent='→';t.replaceWith(s)}
+ else{const d=document.createElement('div');d.className='ph '+t.className;d.textContent='картинка';t.replaceWith(d)}},true);
+const IC={up:'<path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/>',dn:'<path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/>',dup:'<rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 10.5V3.5a.5.5 0 0 1 .5-.5h7"/>',del:'<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/>'};
+const ico=k=>`<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const NAME={'Шапка с формой':'Блок с основным описанием: лендинг подписки','Второстепенная форма':'Блок с основным описанием: второстепенная форма подписки','Успешная подписка':'Блок с основным описанием: лендинг успешной подписки','Платная рассылка, старая':'Блок с основным описанием: лендинг платной рассылки','Шапка без формы':'Блок с основным описанием: без формы','Только форма':'Блок с основным описанием: только форма',
+ subscription:'Блок с формой подписки','urania-description':'Блок с курсами учебника',heading:'Заголовок второго и третьего уровня',paragraph:'Блок с текстом',text:'Блок с заголовком и абзацами текста','about-author':'Блок «Об авторе»',
+ 'how-it-works':'Блок «Как это работает»',list:'Блок со списком','email-examples':'Блок с примерами писем',articles:'Блок со списком статей',image:'Блок с картинкой на всю ширину',about:'Блок картинок с подписями',reviews:'Блок с отзывами','other-topics':'Блок с карточками топиков рассылок','privacy-policy':'Блок с политикой и ссылкой на отписку'};
+const descKey=p=>p.isBlockWithLogo?'Платная рассылка, старая':p.hideForm&&p.showReturnButton?'Успешная подписка':p.isSecondary?'Второстепенная форма':p.hideForm?'Шапка без формы':!has(p.title)&&!(p.description||[]).some(has)?'Только форма':'Шапка с формой';
+const FH=['Только форма','Шапка с формой'];
+const title=b=>{let k=b.type;if(k==='description'){k=descKey(b.props||{});if(FH.includes(k)&&FH.includes(b.v))k=b.v}return NAME[k]||DEFS[b.type]?.n||'Неизвестный блок'};
+const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
+
+
+/* ---------- редактор ---------- */
+const P=p=>esc(JSON.stringify(p));
+const ilabel=(fs,it)=>{for(const k of['name','title','header']){const x=it?.[k];if(typeof x==='string'&&has(x)&&fs.some(f=>f.k===k&&f.t!=='url'))return x.replace(/\*\*/g,'').replace(/[\u00A0\u2028\u2060\u200B]/g,' ')}for(const f of fs){const x=it?.[f.k];if(f.t!=='url'&&typeof x==='string'&&has(x))return x.replace(/\*\*/g,'').replace(/[\u00A0\u2028\u2060\u200B]/g,' ')}return'—'};
+const okey=p=>sel+':'+p.join('.');
+const lab=f=>`<span class="lb" title="${esc(f.k)}">${esc(f.l)}${f.opt?'<em>необязательно</em>':''}</span>`;
+function hint(f){const h=[f.hint,f.md?'**текст** — жирный':''].filter(Boolean).join(' · ');return h?`<small>${esc(h)}</small>`:''}
+function itemBtns(p,n){const i=p.at(-1);return`${i>0?`<button data-act="up" data-p="${P(p)}" title="Выше" aria-label="Выше">${ico('up')}</button>`:''}${i<n-1?`<button data-act="dn" data-p="${P(p)}" title="Ниже" aria-label="Ниже">${ico('dn')}</button>`:''}<button data-act="del" data-p="${P(p)}" title="Удалить" aria-label="Удалить">${ico('del')}</button>`}
+function chips(f,v,p){let c=[];
+ if(f.pre)c=PRE[f.pre].map(([l,u])=>`<button class="${u===v?'on':''}" data-act="setv" data-p="${P(p)}" data-v="${esc(u)}">${esc(l)}</button>`);
+ if(f.auto&&has(page.name)){const u=autoUrl(nm());if(u!==v)c.push(`<button data-act="setv" data-p="${P(p)}" data-v="${esc(u)}">Подставить ${esc(u)}</button>`)}
+ if(f.topic)c=TOPICS.map(([n])=>`<button class="${n===v?'on':''}" data-act="topic" data-p="${P(p)}" data-v="${n}">${n}</button>`);
+ return c.length?`<div class="pre">${c.join('')}</div>`:''}
+function fld(f,v,p){
+ switch(f.t){
+ case'text':case'url':return`<label class="f">${lab(f)}<input data-p="${P(p)}" value="${esc(v)}" placeholder="${esc(f.ph||f.l)}"${f.t==='url'||f.raw?' spellcheck="false"':''}${f.t==='url'?' inputmode="url"':''}>${chips(f,v,p)}${hint(f)}</label>`;
+ case'area':return`<label class="f">${lab(f)}<textarea data-p="${P(p)}" rows="3" placeholder="${esc(f.ph||f.l)}">${esc(v)}</textarea>${hint(f)}</label>`;
+ case'bool':return`<label class="sw"><input type="checkbox" data-p="${P(p)}"${v?' checked':''}><span>${esc(f.l)}</span></label>`;
+ case'sel':return`<label class="f">${lab(f)}<select data-p="${P(p)}"${f.num?' data-num':''}>${f.o.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select></label>`;
+ case'strs':return`<div class="f">${lab(f)}${(v||[]).map((s,i)=>`<div class="sl"><textarea data-p="${P([...p,i])}" rows="2" placeholder="${esc(f.ph||f.l)}" aria-label="${esc(f.l)} ${i+1}">${esc(s)}</textarea><button class="x" data-act="del" data-p="${P([...p,i])}" title="Удалить" aria-label="Удалить">×</button></div>`).join('')}<button class="add" data-act="add" data-p="${P(p)}">+ ${esc(f.add||'строка')}</button>${f.priv?`<div class="pre"><button data-act="priv" data-p="${P(p)}">Вставить стандартный текст пункта 3</button></div>`:''}${hint(f)}</div>`;
+ case'obj':return`<fieldset><legend>${esc(f.l)}</legend>${f.item.map(ff=>fld(ff,v?.[ff.k],[...p,ff.k])).join('')}</fieldset>`;
+ case'list':case'map':{const arr=v||[],mp=f.t==='map';return`<div class="f">${lab(f)}${arr.map((it,i)=>{const ip=[...p,i];
+   return`<details data-ip="${P(ip)}"${opened.has(okey(ip))?' open':''}><summary><span class="il"><b>${mp?'':i+1+'.'}</b><span class="lt">${esc(mp?it._key:ilabel(f.item,it))}</span></span>${mp&&it._key==='default'?'':itemBtns(ip,arr.length)}</summary><div>${mp?`<label class="f"><span class="lb">Слаг курса</span><input data-p="${P([...ip,'_key'])}" placeholder="Слаг курса" value="${esc(it._key)}"${it._key==='default'?' readonly':''} spellcheck="false">${it._key==='default'?'<small>Обязательный вариант, когда в url нет курса</small>':'<small>Должен совпадать с тем, что передают в url</small>'}</label>`:''}${f.item.map(ff=>fld(ff,it[ff.k],[...ip,ff.k])).join('')}</div></details>`}).join('')}<button class="add" data-act="add" data-p="${P(p)}">+ ${mp?'курс':'добавить'}</button>${f.topics?`<button class="add" data-act="alltopics" data-p="${P(p)}">+ все рассылки, которых еще нет</button>`:''}</div>`}}}
+const warnHtml=w=>w.length?`<ul class="wl">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+
+const pgIn=(k,l,o={})=>{const v=k.includes(':')?page.og[k]:k==='pointOfContact'?poc():page[k];return`<label class="f"><span class="lb" title="${esc(k)}">${esc(l)}</span>${o.area?`<textarea data-pg="${k}" rows="2" placeholder="${esc(l)}">${esc(v)}</textarea>`:`<input data-pg="${k}" value="${esc(v)}" placeholder="${esc(l)}" spellcheck="false"${o.ro?' readonly':''}${o.url?' inputmode="url"':''}>`}${o.h?`<small>${esc(o.h)}</small>`:''}</label>`};
+const pgSw=(k,l)=>`<label class="sw"><input type="checkbox" data-pg="${k}"${page[k]?' checked':''}><span>${esc(l)}</span></label>`;
+const formsNoUrl=()=>blocks.filter(b=>(b.type==='description'&&!b.props.hideForm||b.type==='subscription')&&!has(b.props.successLandingUrl)).length;
+
+function ogOut(){const g=page.og,o={};for(const k of ['og:title','og:description','og:image','vk:image'])if(has(g[k]))o[k]=k.endsWith('image')?g[k].trim():TY(g[k]);
+ for(const t of ['title','description','image']){const v=page.twSync?g['og:'+t]:g['twitter:'+t];if(has(v))o['twitter:'+t]=t==='image'?v.trim():TY(v)}
+ for(const k in g)if(!(k in o)&&!/^(og|vk|twitter):(title|description|image)$/.test(k)&&has(g[k]))o[k]=g[k];return o}
+function cfg(){const o={},n=page.name.trim(),og=ogOut(),pc=poc().trim();if(n)o.name=n;o.blocks=blocks.map(exportBlock);if(Object.keys(og).length)o.opengraph=og;if(pc)o.pointOfContact=pc;Object.assign(o,page.extra);if(page.isl)o.isSuccessLanding=true;return o}
+function json(){let s=JSON.stringify(cfg(),null,2);
+ s=s.replace(/[\u00A0\u2028\u2060\u200B]/g,c=>'\\u'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));return s}
+const INV={'\u00A0':'⍽','\u2028':'↵','\u2060':'·','\u200B':'¦'};
+function hl(s){return s.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?\b|[^"\w-]+|[\w-]+/g,(m,str,col,kw)=>{
+ if(str)return`<span class="${col?'k':'s'}">${esc(str).replace(/\\u(00A0|2028|2060|200B)|[\u00A0\u2028\u2060\u200B]/g,x=>`<i class="nb">${INV[x]||x}</i>`)}</span>${col||''}`;
+ if(kw)return`<span class="b">${m}</span>`;if(/^-?\d/.test(m))return`<span class="n">${m}</span>`;return esc(m)})}
+
+/* ---------- схемы-миниатюры: одна палитра — черный, серые, желтый акцент ---------- */
+const TC={ink:'#18191b',tx:'#cfd2d8',im:'#eceef1',im2:'#d8dbe1',ac:'#FFDD2D',cd:'#f3f4f6',dk2:'#4a4d54'};
+const cx=w=>(72-w)/2;
+const r=(x,y,w,h,c=TC.tx,rx=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${c}"/>`;
+const ln=(x,y,w,c=TC.tx)=>r(x,y,w,2,c);
+const hd=(x,y,w,c=TC.ink)=>r(x,y,w,4,c);
+const im=(x,y,w,h)=>r(x,y,w,h,TC.im,2)+(w>=14&&h>=10?`<path d="M${x+2} ${y+h-2}L${x+w*.35} ${y+h*.45}L${x+w*.55} ${y+h*.7}L${x+w*.7} ${y+h*.55}L${x+w-2} ${y+h-2}Z" fill="${TC.im2}"/><circle cx="${x+w*.76}" cy="${y+h*.3}" r="${Math.min(w,h)*.1}" fill="${TC.ac}"/>`:'');
+const ci=(x,y,rd,c=TC.im)=>`<circle cx="${x}" cy="${y}" r="${rd}" fill="${c}"/>`;
+const inp=(x,y,w)=>`<rect x="${x+.5}" y="${y+.5}" width="${w}" height="6" rx="1.5" fill="#fff" stroke="${TC.tx}"/>`;
+const btn=(x,y,w)=>r(x,y,w,7,TC.ac,1.5);
+const obtn=(x,y,w)=>`<rect x="${x+.5}" y="${y+.5}" width="${w}" height="6" rx="1.5" fill="none" stroke="${TC.ink}"/>`;
+const star=(x,y)=>`<path d="M${x} ${y-2.3}l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="${TC.ac}" stroke="${TC.ink}" stroke-width=".35"/>`;
+const arr=(x,y)=>`<path d="M${x} ${y-1.6}l3.2 1.6-3.2 1.6z" fill="${TC.ink}"/>`;
+const lnk=(x,y,w)=>r(x,y,w,2,TC.ink)+r(x,y+2.3,w,.9,TC.ac,.45);
+const chip=(x,y)=>`<rect x="${x+.5}" y="${y+.5}" width="13" height="5" rx="1" fill="none" stroke="${TC.ac}"/>`;
+const logo=y=>r(31,y,10,2.5,TC.ac);
+const form=y=>inp(14,y,28)+btn(44,y,14);
+const THUMB={
+ 'Шапка с формой':logo(4)+hd(cx(46),9.5,46)+hd(cx(32),15.5,32)+ln(cx(40),22,40)+ln(cx(30),26,30)+form(31)+ln(cx(36),42,36),
+ 'Шапка без формы':logo(5)+hd(cx(50),11,50)+hd(cx(36),17,36)+r(cx(30),25,30,2.5,TC.dk2)+ln(cx(48),32,48)+ln(cx(44),36,44)+ln(cx(30),40,30),
+ 'Только форма':form(14)+ln(cx(44),27,44)+ln(cx(36),31,36),
+ 'Второстепенная форма':hd(cx(34),8,34)+ln(cx(40),16,40)+form(23)+ln(cx(44),35,44)+ln(cx(30),39,30),
+ 'Успешная подписка':logo(5)+hd(cx(40),11,40)+ln(cx(48),20,48)+ln(cx(40),24,40)+ln(cx(44),28,44)+obtn(cx(22),36,22),
+ 'Платная рассылка, старая':r(22,5,10,2.5,TC.ac)+r(36,5,14,2.5,TC.ink)+hd(cx(52),11,52)+hd(cx(46),17,46)+hd(cx(34),23,34)+form(31)+ln(cx(40),42,40),
+ subscription:inp(10,16,32)+btn(44,16,18)+ln(cx(48),29,48)+ln(cx(40),33,40),
+ 'urania-description':r(0,0,72,50,TC.ink,3)+hd(7,8,34,'#fff')+ln(7,16,52,TC.dk2)+ln(7,20,44,TC.dk2)+chip(7,28)+chip(23,28)+chip(39,28)+ln(7,40,30,TC.dk2),
+ heading:r(8,12,48,6,TC.ink)+r(8,26,34,4,TC.ink)+ln(8,35,40),
+ paragraph:ln(8,14,56)+ln(8,19,54)+ln(8,24,56)+ln(8,29,50)+ln(8,34,36),
+ text:hd(8,8,44)+ln(8,17,56)+ln(8,21,52)+ln(8,25,40)+ln(8,32,56)+ln(8,36,54)+ln(8,40,30),
+ 'about-author':hd(8,6,26)+ci(12,19,4)+r(19,15.5,20,2.5,TC.ink)+ln(19,20,28)+ln(8,27,56)+ln(8,31,48)+r(8,36,1.6,9,TC.ac,0)+ln(12,37,48)+r(12,37,12,2,TC.ink)+ln(12,41,40),
+ 'how-it-works':hd(6,5,32)+r(6,13,40,2.5,TC.dk2)+[6,28,50].map(x=>star(x+2,20)+ln(x+5,19,14)+ln(x+5,23,10)).join('')+r(6,30,36,2.5,TC.dk2)+[6,28,50].map(x=>star(x+2,37)+ln(x+5,36,14)+ln(x+5,40,11)).join(''),
+ list:[[13,44],[25,38],[37,46]].map(([y,w])=>arr(10,y)+ln(16,y-1,w)).join(''),
+ 'email-examples':hd(8,6,40)+[[19,42],[29,36],[39,44]].map(([y,w])=>arr(10,y)+lnk(16,y-1.3,w)).join(''),
+ articles:[6,20,34].map(y=>im(8,y,10,10)+ln(22,y+3,40,TC.dk2)+ln(22,y+7,26)).join(''),
+ image:im(6,8,60,34),
+ about:im(6,6,28,16)+hd(6,26,20)+ln(6,33,28)+ln(6,37,22)+im(38,6,28,16)+hd(38,26,22)+ln(38,33,28)+ln(38,37,20),
+ reviews:hd(6,5,36)+r(6,12,60,16,TC.cd,2)+ci(12,17,3,TC.ac)+r(17,15,16,2,TC.ink)+ln(17,18.5,12)+ln(9,22.5,52)+ln(9,25.5,40)+r(6,31,60,14,TC.cd,2)+ci(12,36,3,TC.ac)+r(17,34,18,2,TC.ink)+ln(17,37.5,10)+ln(9,41,48),
+ 'other-topics':hd(6,5,40)+[TC.ac,TC.ink,TC.im,TC.ink,TC.im,TC.ac].map((c,i)=>r(6+(i%3)*20.5,13+Math.floor(i/3)*17,19,15,c,2)).join(''),
+ 'privacy-policy':lnk(8,7,40)+[[16,56],[20,54],[24,56],[28,50],[32,55],[36,40]].map(([y,w])=>r(8,y,w,1.5,TC.tx,.75)).join('')+lnk(8,42,24)
+};
+const thumb=k=>`<svg class="th" viewBox="0 0 72 50" aria-hidden="true"><rect width="72" height="50" rx="3" fill="#fff"/>${THUMB[k]||''}</svg>`;
+
+
+/* ---------- библиотека ---------- */
+const SHORTW='в|во|с|со|к|ко|о|об|у|и|а|но|на|по|за|от|до|из|без|для|под|над|при|про|или|не|ни|как|что';
+const glue=t=>{let r=String(t);for(let i=0;i<2;i++)r=r.replace(new RegExp(`(^|[\\s«(\u00A0])(${SHORTW}) `,'gi'),(m,p,w)=>p+w+'\u00A0');return r.replace(/ —/g,'\u00A0—')};
+const DESC={'Шапка с формой':'Логотип, заголовок, описание и форма подписки','Шапка без формы':'Заголовок и описание, форма — отдельным блоком ниже','Только форма':'Поле для почты, кнопка и подсказка под ними','Второстепенная форма':'Повторная форма ниже по странице, заголовок меньше','Успешная подписка':'«Вы подписаны!», текст и кнопка возврата в журнал','Платная рассылка, старая':'Логотипы Т—Ж и рассылки, заголовок и форма с офертой',
+ subscription:'Поле для почты и кнопка, без заголовка','urania-description':'Текст после подписки на курс, свой для каждого курса',heading:'Отдельный заголовок: побольше или поменьше',paragraph:'Один абзац текста без заголовка',text:'Заголовок и один или несколько абзацев','about-author':'Аватарка, имя и должность, описание и цитата',
+ 'how-it-works':'Один или несколько списков пунктов со звездочками',list:'Пункты с иконкой, у каждого может быть ссылка','email-examples':'Заголовок и ссылки на письма, которые уже вышли',articles:'Статьи с маленькой обложкой и ссылкой',image:'Одна большая картинка с подписью для скринридеров',about:'Картинки, у каждой — заголовок и описание',reviews:'Аватарка, имя, дата и текст — для отзывов или слова автора','other-topics':'Плитки рассылок, на которые читатель еще не подписан','privacy-policy':'Текст политики конфиденциальности и ссылка на отписку'};
+const LIB=PAL.flatMap(([g,items],gi)=>items.map(([t,v],ii)=>({k:gi+'-'+ii,g:gi,key:v||t,n:NAME[v||t]||v||DEFS[t].n})));
+const fromPal=k=>{const[gi,ii]=k.split('-').map(Number),[t,v,props]=PAL[gi][1][ii];return mk(t,props,v)};
+
+/* ---------- состояние интерфейса ---------- */
+const st=$('#stage'),panel=$('#panel'),lib=$('#lib'),veil=$('#veil'),mdl=$('#mdl'),mb=$('#mdlb');
+let pmode=null,insAt=null,libCat=-1,mode='';
+const allW=()=>{const a=pw().map(w=>[-1,null,w]);blocks.forEach((b,i)=>warns(b).forEach(w=>a.push([i,b,w])));return a};
+
+function renderTop(){const n=blocks.length,w=allW().length;$('#nm b').textContent=page.name||'Без имени';$('#nm span').textContent=n+' '+plural(n,'блок','блока','блоков')+' ▾';
+ const i=$('#getb i');i.hidden=!w;i.textContent=w}
+function renderCanvas(){
+ if(!blocks.length){st.innerHTML=`<div class="start"><button class="y" data-ins="0">+ Новый CRM-лендинг</button></div>`;return}
+ const gap=i=>`<div class="gap" data-gi="${i}"><button class="plus" data-ins="${i}" title="Добавить блок сюда" aria-label="Добавить блок сюда">+</button></div>`;
+ st.innerHTML=`<div id="page">${blocks.map((b,i)=>{const w=warns(b).length,pv=PV[b.type]?PV[b.type](b.props,b):`<div class="raw">${esc(JSON.stringify(b.props,null,1))}</div>`;
+  return gap(i)+`<section class="blk${b.id===sel?' on':''}" data-id="${b.id}" draggable="true">${w?'<span class="wd"></span>':''}<div class="tb l"><span>${esc(title(b))}</span>${w?`<i title="Замечаний: ${w}">${w}</i>`:''}</div><div class="tb r"><button data-a="edit">Изменить</button><button class="q" data-a="up" title="Выше" aria-label="Выше">${ico('up')}</button><button class="q" data-a="dn" title="Ниже" aria-label="Ниже">${ico('dn')}</button><button class="q" data-a="dup" title="Дублировать" aria-label="Дублировать">${ico('dup')}</button><button class="q" data-a="del" title="Удалить" aria-label="Удалить">${ico('del')}</button></div><div class="pv">${pv}</div></section>`}).join('')}${gap(blocks.length)}</div><button class="addb" data-ins="${blocks.length}">+ Добавить блок</button>`}
+
+/* ---------- панель справа ---------- */
+function openPanel(m){pmode=m;panel.hidden=false;document.body.classList.add('pan');renderPanel();panel.scrollTop=0}
+function closePanel(){pmode=null;panel.hidden=true;document.body.classList.remove('pan');if(sel){sel=null;renderCanvas();save(false)}}
+function pageHtml(){const n=nm(),nf=formsNoUrl(),om=ogMissing();
+ return`<div id="pwl">${warnHtml(pw())}</div>`+pgSw('isl','isSuccessLanding: true')+`<p class="hint" style="font-size:12.5px;margin:-6px 0 18px">Это обязательная часть кода. Выключайте, только если точно знаете, что лендингу она не нужна.</p>`+
+ pgIn('name','Имя конфига',{h:'Необязательно. Латиницей через дефис, например save-money'})+pgSw('pocAuto','Точка контакта = имя + -landing-page')+pgIn('pointOfContact','Точка контакта (pointOfContact), необязательно',{ro:page.pocAuto})+
+ `<div class="box"><b>Страница успешной подписки</b><p>${has(n)?`Адрес для форм: <code>${esc(autoUrl(n))}</code>`:'Задайте имя конфига — адрес соберется из него.'}</p><div class="r"><button class="gb sm" data-pa="fill"${has(n)&&nf?'':' disabled'}>Подставить в формы${nf?' ('+nf+')':''}</button></div><small>При смене имени адрес обновится сам там, где был подставлен по имени.</small></div>`+
+ `<fieldset><legend>Превью в соцсетях</legend><p class="hint" id="ogm" style="font-size:12.5px;margin:0 0 12px">${om.length?'Пока не заполнено: '+esc(om.join(', '))+'. Если превью не нужно, блок можно оставить пустым.':'Все заполнено.'}</p>`+pgIn('og:title','Заголовок')+pgIn('og:description','Описание',{area:1})+pgIn('og:image','Картинка для Фейсбука и Телеграма',{url:1})+pgIn('vk:image','Картинка для ВК',{url:1})+
+ pgSw('twSync','Твиттеру — те же заголовок, описание и картинка')+(page.twSync?'':pgIn('twitter:title','Заголовок для Твиттера')+pgIn('twitter:description','Описание для Твиттера',{area:1})+pgIn('twitter:image','Картинка для Твиттера',{url:1}))+`</fieldset>`}
+function renderPanel(){
+ if(pmode==='page'){panel.innerHTML=`<header class="phd"><div><h2>Настройки лендинга</h2><small>Имя, точка контакта и превью в соцсетях</small></div><span class="sp"><button class="xx" data-closep aria-label="Закрыть">×</button></span></header><div id="pb">${pageHtml()}</div>`;return}
+ const b=cur();if(!b){closePanel();return}const d=DEFS[b.type];
+ const bi=blocks.findIndex(x=>x.id===b.id);
+ panel.innerHTML=`<header class="phd"><div><h2>${esc(title(b))}</h2></div><span class="sp"><button class="gb sm" id="cpb">JSON блока</button><button class="xx" data-closep aria-label="Закрыть">×</button></span><div class="pact"><button class="q" data-pact="up" title="Выше" aria-label="Выше"${bi>0?'':' disabled'}>${ico('up')}</button><button class="q" data-pact="dn" title="Ниже" aria-label="Ниже"${bi<blocks.length-1?'':' disabled'}>${ico('dn')}</button><button class="q" data-pact="dup" title="Дублировать" aria-label="Дублировать">${ico('dup')}</button><button data-pact="below">+ Блок ниже</button><button data-pact="del" class="dl">${ico('del')}Удалить</button></div></header><div id="pb"><div id="wl">${warnHtml(warns(b))}</div>${d?.note?`<p class="hint" style="font-size:13px;margin:0 0 14px">${esc(d.note)}</p>`:''}`+
+  (d?d.f.map(f=>fld(f,b.props[f.k],[f.k])).join(''):`<label class="f"><span class="lb">Содержимое блока, JSON</span><textarea data-raw rows="16" spellcheck="false" style="font:13px/1.4 'JetBrains Mono',monospace">${esc(JSON.stringify(b.props,null,2))}</textarea><small>Тип не из набора — редактируется как есть</small></label>`)+
+  `<p class="hint" style="font-size:12.5px;margin-top:18px">Неразрывный пробел — <kbd>Alt</kbd>+<kbd>Пробел</kbd>, перенос строки внутри абзаца — <kbd>Shift</kbd>+<kbd>Enter</kbd>. Остальное расставит типограф.</p></div>`}
+function refreshPanel(){const a=document.activeElement,k=a?.dataset?.pg,s=a?.selectionStart,en=a?.selectionEnd,top=panel.scrollTop;renderPanel();panel.scrollTop=top;if(k&&a.type!=='checkbox'){const n=panel.querySelector(`[data-pg="${k}"]`);if(n){n.focus();try{n.setSelectionRange(s,en)}catch{}}}}
+
+/* ---------- библиотека ---------- */
+function openLib(at){insAt=at;lib.hidden=false;veil.hidden=false;renderLib();lib.querySelector('.lc')?.focus()}
+function closeLib(){lib.hidden=true;veil.hidden=true}
+function renderLib(){const card=x=>`<button class="lc" data-new="${x.k}"><span class="lth">${thumb(x.key)}</span><b>${esc(glue(x.n))}</b><small>${esc(glue(DESC[x.key]||''))}</small></button>`;
+ const groups=libCat<0?PAL.map((p,gi)=>gi):[libCat];
+ lib.innerHTML=`<header class="lhd"><h2>Добавить блок</h2><button class="xx" data-closel aria-label="Закрыть">×</button></header><div class="lbody"><nav class="cats">${['Все блоки',...PAL.map(p=>p[0])].map((c,i)=>`<button class="${libCat===i-1?'on':''}" data-cat="${i-1}">${c}</button>`).join('')}</nav><div class="lgrid">${groups.map(gi=>`<h3>${PAL[gi][0]}</h3><div class="lcs">${LIB.filter(x=>x.g===gi).map(card).join('')}</div>`).join('')}</div></div>`}
+
+/* ---------- обновление ---------- */
+let tm;
+function soft(){clearTimeout(tm);tm=setTimeout(()=>{learn();renderCanvas();renderTop();const b=cur(),wl=$('#wl'),pl=$('#pwl');if(b&&wl)wl.innerHTML=warnHtml(warns(b));const h=panel.querySelector('.phd h2');if(b&&h&&pmode==='block')h.textContent=title(b);if(pl)pl.innerHTML=warnHtml(pw());const om=$('#ogm');if(om){const m=ogMissing();om.textContent=m.length?'Пока не заполнено: '+m.join(', ')+'. Если превью не нужно, блок можно оставить пустым.':'Все заполнено.'}if(mode==='json')drawJson();save()},90)}
+function all(){learn();renderCanvas();renderTop();if(pmode)renderPanel();if(mode==='json')drawJson();save()}
+function insert(b,at){snap();if(at==null){const i=blocks.findIndex(x=>x.id===sel);at=i<0?blocks.length:i+1}blocks.splice(at,0,b);sel=b.id;all();
+ requestAnimationFrame(()=>document.querySelector(`[data-id="${b.id}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'}))}
+async function copy(t,btn){let ok=true;try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{ok=false}a.remove()}const o=btn.textContent;btn.textContent=ok?'Скопировано':'Не вышло — выделите вручную';setTimeout(()=>btn.textContent=o,1600)}
+function selectBlock(id){sel=id;renderCanvas();openPanel('block');save(false)}
+
+/* ---------- события: страница ---------- */
+st.addEventListener('click',e=>{
+ const ins=e.target.closest('[data-ins]');if(ins){openLib(+ins.dataset.ins);return}
+ const gp=e.target.closest('.gap');if(gp){openLib(+gp.dataset.gi);return}
+ const c=e.target.closest('.blk');if(!c)return;const id=c.dataset.id,a=e.target.closest('[data-a]')?.dataset.a,i=blocks.findIndex(b=>b.id===id);
+ if(a&&a!=='edit'){snap();if(a==='up'&&i>0)[blocks[i-1],blocks[i]]=[blocks[i],blocks[i-1]];if(a==='dn'&&i<blocks.length-1)[blocks[i+1],blocks[i]]=[blocks[i],blocks[i+1]];
+  if(a==='dup'){const n=clone(blocks[i]);n.id='b'+(uid++);blocks.splice(i+1,0,n);sel=n.id}
+  if(a==='del'){blocks.splice(i,1);if(sel===id){sel=null;if(pmode==='block')closePanel()}}all();return}
+ selectBlock(id)});
+let drag=null;
+st.addEventListener('dragstart',e=>{const c=e.target.closest?.('.blk');if(!c)return;drag=c.dataset.id;e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed='move'});
+const clearDrop=()=>document.querySelectorAll('.gap.drop').forEach(x=>x.classList.remove('drop'));
+const dropIdx=y=>{const cs=[...document.querySelectorAll('#page .blk')];for(let i=0;i<cs.length;i++){const r=cs[i].getBoundingClientRect();if(y<r.top+r.height/2)return i}return cs.length};
+st.addEventListener('dragover',e=>{if(!drag)return;e.preventDefault();clearDrop();document.querySelector(`.gap[data-gi="${dropIdx(e.clientY)}"]`)?.classList.add('drop')});
+st.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();let i=dropIdx(e.clientY);clearDrop();const j=blocks.findIndex(b=>b.id===drag);drag=null;if(j<0||i===j||i===j+1)return;snap();const[b]=blocks.splice(j,1);if(j<i)i--;blocks.splice(i,0,b);all()});
+document.addEventListener('dragend',()=>{drag=null;clearDrop()});
+
+/* ---------- события: панель ---------- */
+let rp;
+panel.addEventListener('input',e=>{const el=e.target;
+ const k=el.dataset.pg;
+ if(k){if(el.type==='checkbox'){snap();if(k==='pocAuto'&&!el.checked)page.pointOfContact=poc();page[k]=el.checked;
+   if(k==='twSync'&&!el.checked)for(const t of['title','description','image'])page.og['twitter:'+t]=page.og['twitter:'+t]||page.og['og:'+t]||'';refreshPanel();soft();return}
+  snap(true);
+  if(k==='name'){const old=nm(),nv=el.value.trim();if(has(old))for(const b of blocks)if(b.props&&b.props.successLandingUrl===autoUrl(old))b.props.successLandingUrl=has(nv)?autoUrl(nv):'';page.name=el.value;
+   const p=panel.querySelector('[data-pg=pointOfContact]');if(p&&page.pocAuto)p.value=poc();clearTimeout(rp);rp=setTimeout(refreshPanel,350)}
+  else if(k.includes(':'))page.og[k]=el.value;else page[k]=el.value;
+  soft();return}
+ const b=cur();if(!b)return;
+ if(el.hasAttribute('data-raw')){try{const v=JSON.parse(el.value);snap(true);b.props=v;el.classList.remove('bad')}catch{el.classList.add('bad');return}soft();return}
+ if(!el.dataset.p)return;const p=JSON.parse(el.dataset.p);let v=el.type==='checkbox'?el.checked:el.value;if(el.hasAttribute('data-num'))v=Number(v);
+ snap(el.type!=='checkbox');setP(b.props,p,v);
+ const d=el.closest('details[data-ip]');if(d){const ip=JSON.parse(d.dataset.ip),f=defAt(DEFS[b.type].f,ip.slice(0,-1)),it=getP(b.props,ip);const lt=d.querySelector(':scope>summary .lt');if(lt)lt.textContent=f.t==='map'?it._key:ilabel(f.item,it)}
+ if(el.type==='checkbox'&&p[0]==='hideForm')refreshPanel();
+ soft()});
+panel.addEventListener('keydown',e=>{const el=e.target;if(!el.matches('input:not([type=checkbox]),textarea')||el.readOnly)return;
+ let ch=null;if(e.code==='Space'&&(e.altKey||(e.ctrlKey&&e.shiftKey)))ch=NB;else if(e.key==='Enter'&&e.shiftKey&&!el.hasAttribute('data-raw'))ch=LS;else if(e.key==='Enter'&&el.tagName==='TEXTAREA'&&!el.hasAttribute('data-raw')){e.preventDefault();return}
+ if(!ch)return;e.preventDefault();el.setRangeText(ch,el.selectionStart,el.selectionEnd,'end');el.dispatchEvent(new Event('input',{bubbles:true}))});
+panel.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset?.ip)return;const k=okey(JSON.parse(d.dataset.ip));d.open?opened.add(k):opened.delete(k)},true);
+panel.addEventListener('click',e=>{if(e.target.closest('[data-closep]')){closePanel();return}
+ const pa2=e.target.closest('[data-pact]');if(pa2){const i=blocks.findIndex(x=>x.id===sel),a=pa2.dataset.pact;if(i<0)return;
+  if(a==='below'){openLib(i+1);return}
+  snap();if(a==='up'&&i>0)[blocks[i-1],blocks[i]]=[blocks[i],blocks[i-1]];if(a==='dn'&&i<blocks.length-1)[blocks[i+1],blocks[i]]=[blocks[i],blocks[i+1]];
+  if(a==='dup'){const n=clone(blocks[i]);n.id='b'+(uid++);blocks.splice(i+1,0,n);sel=n.id}
+  if(a==='del'){blocks.splice(i,1);sel=null;pmode=null;panel.hidden=true;document.body.classList.remove('pan')}
+  all();if(sel)requestAnimationFrame(()=>document.querySelector(`[data-id="${sel}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'}));return}
+ if(e.target.closest('#cpb')){copy(JSON.stringify(exportBlock(cur()),null,2),e.target.closest('#cpb'));return}
+ const pa=e.target.closest('[data-pa]');if(pa){const n=nm();if(!has(n))return;
+  if(pa.dataset.pa==='fill'){snap();for(const b of blocks)if((b.type==='description'&&!b.props.hideForm||b.type==='subscription')&&!has(b.props.successLandingUrl))b.props.successLandingUrl=autoUrl(n);all()}
+  return}
+ const a=e.target.closest('[data-act]');if(!a)return;e.preventDefault();const b=cur(),p=JSON.parse(a.dataset.p),act=a.dataset.act;snap();
+ if(act==='setv')setP(b.props,p,a.dataset.v);
+ else if(act==='priv'){b.props.rows=[...PRIV];if(!has(b.props.title))b.props.title='Политика конфиденциальности, пункт 3'}
+ else if(act==='topic'){const it=getP(b.props,p.slice(0,-1));Object.assign(it,topicItem(a.dataset.v))}
+ else if(act==='alltopics'){const arr=getP(b.props,p),hv=new Set(arr.map(t=>t.name));TOPICS.forEach(([n])=>{if(!hv.has(n))arr.push(topicItem(n))})}
+ else if(act==='add'){const arr=getP(b.props,p),f=defAt(DEFS[b.type].f,p);let n=1;while(f.t==='map'&&arr.some(x=>x._key==='course'+n))n++;
+  arr.push(f.t==='strs'?'':f.t==='map'?{_key:arr.some(x=>x._key==='default')?'course'+n:'default',...blank(f.item)}:blank(f.item));if(f.t!=='strs')opened.add(okey([...p,arr.length-1]))}
+ else{const arr=getP(b.props,p.slice(0,-1)),i=p.at(-1);
+  if(act==='del')arr.splice(i,1);if(act==='up'&&i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]];if(act==='dn'&&i<arr.length-1)[arr[i+1],arr[i]]=[arr[i],arr[i+1]]}
+ refreshPanel();soft()});
+
+/* ---------- события: библиотека и шапка ---------- */
+lib.addEventListener('click',e=>{if(e.target.closest('[data-closel]')){closeLib();return}
+ const c=e.target.closest('[data-cat]');if(c){libCat=+c.dataset.cat;renderLib();return}
+ const n=e.target.closest('[data-new]');if(n){const b=fromPal(n.dataset.new);closeLib();insert(b,insAt);openPanel('block')}});
+veil.addEventListener('click',closeLib);
+$('#nm').addEventListener('click',()=>openM('drafts'));
+$('#setb').addEventListener('click',()=>pmode==='page'?closePanel():(sel=null,renderCanvas(),openPanel('page')));
+$('#getb').addEventListener('click',()=>openM('json'));
+$('#undo').addEventListener('click',undo);
+/* ---------- тема ---------- */
+const SUN='<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg>';
+const MOON='<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>';
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const effDark=()=>{const t=D.theme||document.documentElement.dataset.theme;return t?t==='dark':mq.matches};
+function applyTheme(){const r=document.documentElement;r.classList.toggle('t-light',D.theme==='light');r.classList.toggle('t-dark',D.theme==='dark');
+ const dk=effDark(),b=$('#themeb');b.innerHTML=dk?SUN:MOON;b.title=dk?'Светлая тема':'Темная тема';b.setAttribute('aria-label',b.title)}
+$('#themeb').addEventListener('click',()=>{D.theme=effDark()?'light':'dark';applyTheme();save(false)});
+try{mq.addEventListener('change',applyTheme)}catch{}
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(!mdl.hidden)closeM();else if(!lib.hidden)closeLib();else if(pmode)closePanel();return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!e.target.matches('input,textarea')&&mdl.hidden){e.preventDefault();undo()}});
+
+/* ---------- окна ---------- */
+function openM(m){mode=m;mdl.hidden=false;draw()}
+function closeM(){mdl.hidden=true;mode='';mb.classList.remove('big')}
+const mh=t=>`<div class="mh"><h2>${t}</h2><button class="xx" data-close aria-label="Закрыть">×</button></div>`;
+function statusHtml(){const a=allW(),n=new Set(a.map(x=>x[1]?.id||'page')).size;
+ return!blocks.length?'<div class="chk badl">Лендинг пустой</div>':a.length?`<div class="chk badl">Замечаний: ${a.length} в ${n} ${plural(n,'разделе','разделах','разделах')}<ul>${a.slice(0,40).map(([i,b,w])=>b?`<li><a href="#" data-go="${b.id}">${i+1}. ${esc(title(b))}</a> — ${esc(w)}</li>`:`<li><a href="#" data-go="page">Настройки лендинга</a> — ${esc(w)}</li>`).join('')}</ul></div>`:'<div class="chk good">Все круто! Можно копировать.</div>'}
+function drawJson(){const s=$('#jst'),j=$('#js');if(s)s.innerHTML=statusHtml();if(j)j.innerHTML=hl(json())}
+function draw(){mb.classList.toggle('big',mode==='json');
+ if(mode==='json')mb.innerHTML=mh('JSON лендинга')+`<div class="jbar"><button class="y" id="cp">Копировать JSON</button></div><div id="jst">${statusHtml()}</div><pre id="js">${hl(json())}</pre>`;
+ if(mode==='new')mb.innerHTML=mh('Новый CRM-лендинг')+`<label class="f" style="margin:0"><span class="lb">Имя конфига</span><input id="nn" spellcheck="false" placeholder="например, save-money"><small>Можно задать потом. Из имени соберутся точка контакта и адрес страницы успеха.</small></label>
+  <div class="r"><small class="hint" style="font-size:12.5px;margin-right:auto">Лендинг соберется с нуля. Текущий останется в списке.</small><button class="gb" data-close>Отмена</button><button class="y" id="mkn">Создать</button></div>`;
+ if(mode==='drafts'){const ds=[...D.drafts].sort((a,b)=>b.updated-a.updated);
+  mb.innerHTML=mh('Мои CRM-лендинги')+`<div class="dl">${ds.map(d=>{const n=(d.blocks||[]).length;return`<div class="dr${d.id===D.cur?' on':''}"><div><b>${esc(d.page?.name||'Без имени')}</b><small>${n} ${plural(n,'блок','блока','блоков')} · ${new Date(d.updated).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${d.id===D.cur?' · открыт':''}</small></div>${d.id===D.cur?'':`<button data-open="${d.id}">Открыть</button>`}<button data-copy="${d.id}">Копия</button><button data-del="${d.id}">Удалить</button></div>`}).join('')}</div>
+  <div class="r"><button class="gb" data-imp>Открыть готовый конфиг</button><button class="y" data-newl>+ Новый CRM-лендинг</button></div><small class="hint" style="font-size:12.5px;text-align:right">Лендинги хранятся только в этом браузере</small>`}
+ if(mode==='imp')mb.innerHTML=mh('Открыть готовый конфиг')+`<div class="hint" style="font-size:14px">Вставьте JSON лендинга из админки — он откроется здесь как новый лендинг для правок. Исходный конфиг в админке не изменится.</div><textarea id="it" spellcheck="false" rows="12" style="font:13px/1.4 'JetBrains Mono',monospace" aria-label="JSON лендинга"></textarea><div id="ie" class="chk badl" hidden></div><div class="r"><button class="gb" data-close>Отмена</button><button class="y" id="io">Открыть</button></div>`;
+ const f=mb.querySelector('#nn,#it');if(f)f.focus()}
+mdl.addEventListener('click',e=>{if(e.target===mdl||e.target.closest('[data-close]')){closeM();return}
+ if(e.target.closest('#cp')){copy(json(),e.target.closest('#cp'));return}
+ const g=e.target.closest('[data-go]');if(g){e.preventDefault();closeM();if(g.dataset.go==='page'){sel=null;renderCanvas();openPanel('page')}else{selectBlock(g.dataset.go);document.querySelector(`[data-id="${g.dataset.go}"]`)?.scrollIntoView({block:'center',behavior:'smooth'})}return}
+ if(e.target.closest('#mkn')){const n=$('#nn').value.trim();closeM();if(pmode)closePanel();newDraft({...blankPage(),name:n},[]);if(!has(n))openPanel('page');return}
+ if(e.target.closest('[data-newl]')){openM('new');return}
+ if(e.target.closest('[data-imp]')){openM('imp');return}
+ if(e.target.closest('#io')){const t=$('#it').value.trim(),er=$('#ie');let d;
+  const fail=m=>{er.hidden=false;er.textContent=m};if(!t){fail('Вставьте JSON');return}
+  try{d=JSON.parse(t)}catch(x){const mm=/position (\d+)/.exec(x.message);let w='';if(mm){const p=+mm[1],pr=t.slice(0,p);w=` — строка ${pr.split('\n').length}, символ ${p-pr.lastIndexOf('\n')}`}fail('JSON не читается'+w+'. Проверьте, что скопирован целиком, с первой { до последней }');return}
+  const arr=Array.isArray(d)?d:Array.isArray(d?.blocks)?d.blocks:d?.type?[d]:null;
+  if(!arr||!arr.every(x=>x&&typeof x==='object'&&typeof x.type==='string')){fail('Не нашлось блоков: нужен конфиг с ключом blocks, у каждого блока — type');return}
+  const[pg,bl]=cfgToDraft(d,arr);closeM();if(pmode)closePanel();newDraft(pg,bl);return}
+ const o=e.target.closest('[data-open]');if(o){if(pmode)closePanel();use(o.dataset.open);closeM();all();return}
+ const c=e.target.closest('[data-copy]');if(c){sync(true);const s=D.drafts.find(d=>d.id===c.dataset.copy),cp=clone(s);cp.blocks.forEach(b=>b.id='b'+(uid++));cp.page.name=(cp.page.name||'landing')+'-copy';closeM();if(pmode)closePanel();newDraft(cp.page,cp.blocks);return}
+ const dl=e.target.closest('[data-del]');if(dl){if(!dl.dataset.c){dl.dataset.c=1;dl.textContent='Точно удалить?';setTimeout(()=>{if(dl.isConnected){delete dl.dataset.c;dl.textContent='Удалить'}},3000);return}
+  const id=dl.dataset.del;D.drafts=D.drafts.filter(d=>d.id!==id);
+  if(id===D.cur){if(pmode)closePanel();if(!D.drafts.length)D.drafts.push({id:'d'+(uid++),updated:Date.now(),page:blankPage(),blocks:[],sel:null});const nx=[...D.drafts].sort((a,b)=>b.updated-a.updated)[0];D.cur=nx.id;blocks=nx.blocks;page={...blankPage(),...nx.page};sel=null;hist=[]}
+  all();draw();return}});
+mdl.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nn')$('#mkn').click()});
+
+/* ---------- старт ---------- */
+if(!load()){D.drafts=[{id:'d'+(uid++),updated:Date.now(),page:blankPage(),blocks:[],sel:null}];D.cur=D.drafts[0].id}
+{const d=dr();blocks=d.blocks;page={...blankPage(),...d.page};sel=null}
+applyTheme();all();
+}
+</script>
+</body>
+</html>
