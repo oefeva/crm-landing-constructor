@@ -64,9 +64,11 @@ body.pan #stage{padding-right:464px}
 .blk::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:box-shadow .15s}
 .blk:hover::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .blk.on::after{box-shadow:inset 0 0 0 2px #18191b}
-.tb{position:absolute;top:-15px;display:flex;gap:4px;align-items:center;opacity:0;transition:opacity .15s;z-index:2}
-.blk:hover .tb,.blk.on .tb{opacity:1}
-.tb.l{left:14px}.tb.r{right:14px}
+.tb{position:absolute;top:-15px;display:flex;gap:4px;align-items:center;opacity:0;transition:opacity .15s;z-index:6;pointer-events:none}
+.blk:hover .tb,.blk.on .tb{opacity:1;pointer-events:auto}
+.tb.l{left:14px;max-width:calc(50% - 44px)}.tb.r{right:14px}
+.tb.l span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb i{flex:none}
 .wd{top:12px}
 .tb span,.tb button{background:#fff;color:#18191b;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.1),0 2px 10px rgba(0,0,0,.1);font-size:12.5px}
 .tb span{padding:5px 10px;font-weight:600}
@@ -262,7 +264,6 @@ pre .nb{background:var(--ac);color:var(--aci);border-radius:2px;font-style:norma
   #stage{padding:16px 10px 100px}
   .pv{padding:28px 20px}.dark{margin:-28px -20px;padding:28px 20px}
   .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tb.l span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tb button:not(.q){padding:0 8px}
   .lbody{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .cats{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--ln);padding:8px 10px}
@@ -797,7 +798,7 @@ function renderCanvas(){
  if(!blocks.length){st.innerHTML=`<div class="start"><button class="y" data-ins="0">+ Новый CRM-лендинг</button></div>`;return}
  const gap=i=>`<div class="gap" data-gi="${i}"><button class="plus" data-ins="${i}" title="Добавить блок сюда" aria-label="Добавить блок сюда">+</button></div>`;
  st.innerHTML=`<div id="page">${blocks.map((b,i)=>{const w=warns(b).length,pv=PV[b.type]?PV[b.type](b.props,b):`<div class="raw">${esc(JSON.stringify(b.props,null,1))}</div>`;
-  return gap(i)+`<section class="blk${b.id===sel?' on':''}" data-id="${b.id}" draggable="true">${w?'<span class="wd"></span>':''}<div class="tb l"><span>${esc(title(b))}</span>${w?`<i title="Замечаний: ${w}">${w}</i>`:''}</div><div class="tb r"><button data-a="edit">Изменить</button><button class="q" data-a="up" title="Выше" aria-label="Выше">${ico('up')}</button><button class="q" data-a="dn" title="Ниже" aria-label="Ниже">${ico('dn')}</button><button class="q" data-a="dup" title="Дублировать" aria-label="Дублировать">${ico('dup')}</button><button class="q" data-a="del" title="Удалить" aria-label="Удалить">${ico('del')}</button></div><div class="pv">${pv}</div></section>`}).join('')}${gap(blocks.length)}</div><button class="addb" data-ins="${blocks.length}">+ Добавить блок</button>`}
+  return gap(i)+`<section class="blk${b.id===sel?' on':''}" data-id="${b.id}" draggable="true">${w?'<span class="wd"></span>':''}<div class="tb l"><span title="${esc(title(b))}">${esc(title(b))}</span>${w?`<i title="Замечаний: ${w}">${w}</i>`:''}</div><div class="tb r"><button class="q" data-a="up" title="Выше" aria-label="Выше">${ico('up')}</button><button class="q" data-a="dn" title="Ниже" aria-label="Ниже">${ico('dn')}</button><button class="q" data-a="dup" title="Дублировать" aria-label="Дублировать">${ico('dup')}</button><button class="q" data-a="del" title="Удалить" aria-label="Удалить">${ico('del')}</button></div><div class="pv">${pv}</div></section>`}).join('')}${gap(blocks.length)}</div><button class="addb" data-ins="${blocks.length}">+ Добавить блок</button>`}
 
 /* ---------- панель справа ---------- */
 function openPanel(m){pmode=m;panel.hidden=false;document.body.classList.add('pan');renderPanel();panel.scrollTop=0}
@@ -838,7 +839,7 @@ st.addEventListener('click',e=>{
  const ins=e.target.closest('[data-ins]');if(ins){openLib(+ins.dataset.ins);return}
  const gp=e.target.closest('.gap');if(gp){openLib(+gp.dataset.gi);return}
  const c=e.target.closest('.blk');if(!c)return;const id=c.dataset.id,a=e.target.closest('[data-a]')?.dataset.a,i=blocks.findIndex(b=>b.id===id);
- if(a&&a!=='edit'){snap();if(a==='up'&&i>0)[blocks[i-1],blocks[i]]=[blocks[i],blocks[i-1]];if(a==='dn'&&i<blocks.length-1)[blocks[i+1],blocks[i]]=[blocks[i],blocks[i+1]];
+ if(a){snap();if(a==='up'&&i>0)[blocks[i-1],blocks[i]]=[blocks[i],blocks[i-1]];if(a==='dn'&&i<blocks.length-1)[blocks[i+1],blocks[i]]=[blocks[i],blocks[i+1]];
   if(a==='dup'){const n=clone(blocks[i]);n.id='b'+(uid++);blocks.splice(i+1,0,n);sel=n.id}
   if(a==='del'){blocks.splice(i,1);if(sel===id){sel=null;if(pmode==='block')closePanel()}}all();return}
  selectBlock(id)});
